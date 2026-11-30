@@ -1,16 +1,25 @@
 class SesionUsuario {
-  static String nombre = '';
-  static String correo = '';
+  static int? id;
+  static String? nombre;
+  static String? email;
+  static String? rol;
 
-  static void iniciarSesion({required String nuevoNombre, required String nuevoCorreo}) {
-    nombre = nuevoNombre.trim().isNotEmpty
-        ? nuevoNombre.trim()
-        : nuevoCorreo.split('@').first; // Si solo inició sesión con correo, toma el usuario antes del @
-    correo = nuevoCorreo.trim();
+  static void iniciarSesion({
+    required int id,
+    required String nombre,
+    required String email,
+    String rol = 'cliente',
+  }) {
+    SesionUsuario.id = id;
+    SesionUsuario.nombre = nombre;
+    SesionUsuario.email = email;
+    SesionUsuario.rol = rol;
   }
 
   static void cerrarSesion() {
-    nombre = '';
-    correo = '';
+    id = null;
+    nombre = null;
+    email = null;
+    rol = null;
   }
 }

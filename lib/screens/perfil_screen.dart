@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../utils/sesion_usuario.dart';
-import 'login_screen.dart'; // Asegúrate de que coincida con el nombre de tu archivo de login
+import '../widgets/paw_header.dart';
+import '../widgets/paw_ui.dart';
+import 'login_screen.dart';
 
 class PerfilScreen extends StatefulWidget {
   const PerfilScreen({super.key});
@@ -10,34 +12,35 @@ class PerfilScreen extends StatefulWidget {
 }
 
 class _PerfilScreenState extends State<PerfilScreen> {
-  bool _notificacionesActivas = true;
+  bool _recordatoriosActivos = true;
 
   void _confirmarCerrarSesion() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cerrar Sesión'),
-        content: const Text('¿Estás seguro de que deseas salir de tu cuenta?'),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Cerrar sesión'),
+        content: const Text('¿Seguro que deseas salir de tu cuenta de tutor?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancelar'),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFB91C1C),
+              foregroundColor: Colors.white,
+            ),
             onPressed: () {
-              // 1. Limpiar los datos de la sesión en memoria
+              Navigator.pop(ctx);
               SesionUsuario.cerrarSesion();
-
-              // 2. Cerrar el diálogo y navegar a Login eliminando rutas anteriores
               Navigator.pushAndRemoveUntil(
                 context,
-                MaterialPageRoute(builder: (context) => const LoginScreen()),
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
                 (route) => false,
               );
             },
-            child: const Text('Sí, salir'),
+            child: const Text('Salir'),
           ),
         ],
       ),
@@ -46,92 +49,137 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final nombreMostrar = SesionUsuario.nombre.isNotEmpty
-        ? SesionUsuario.nombre
-        : 'Usuario Invitado';
-    final correoMostrar = SesionUsuario.correo.isNotEmpty
-        ? SesionUsuario.correo
-        : 'Sin correo registrado';
+    const primaryColor = Color(0xFF0B6E5C);
+
+    final nombreRaw = SesionUsuario.nombre ?? '';
+    final correoRaw = SesionUsuario.email ?? '';
+    final rolRaw = SesionUsuario.rol ?? 'cliente';
+
+    final nombreMostrar = nombreRaw.isNotEmpty ? nombreRaw : 'Tutor Paw Portal';
+    final correoMostrar = correoRaw.isNotEmpty ? correoRaw : 'Sin correo registrado';
+    final rolMostrar = rolRaw.isNotEmpty
+        ? rolRaw[0].toUpperCase() + rolRaw.substring(1)
+        : 'Cliente';
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
-      appBar: AppBar(
-        title: const Text('Mi Perfil', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: const Color(0xFF00A896),
-        foregroundColor: Colors.white,
-        elevation: 0,
+      appBar: const PawHeader(
+        subtitulo: 'PAW PORTAL PARENTS',
+        titulo: 'Mi Perfil',
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            CircleAvatar(
-              radius: 46,
-              backgroundColor: Colors.teal.shade100,
-              child: Text(
-                nombreMostrar[0].toUpperCase(),
-                style: TextStyle(
-                  fontSize: 36,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.teal.shade800,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              nombreMostrar,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-            Text(
-              correoMostrar,
-              style: TextStyle(color: Colors.grey.shade600),
-            ),
-            const SizedBox(height: 24),
-            Card(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            TarjetaClinica(
+              padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  ListTile(
-                    leading: Icon(Icons.edit_outlined, color: Colors.teal.shade700),
-                    title: const Text('Editar datos personales'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {},
+                  CircleAvatar(
+                    radius: 36,
+                    backgroundColor: const Color(0xFFDFF5EF),
+                    child: Text(
+                      nombreMostrar[0].toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        color: primaryColor,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    nombreMostrar,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    correoMostrar,
+                    style: const TextStyle(fontSize: 13, color: Colors.black54),
+                  ),
+                  const SizedBox(height: 10),
+                  EstadoBadge(
+                    texto: 'Cuenta $rolMostrar • Activa',
+                    icono: Icons.verified_user,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            TarjetaClinica(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    activeThumbColor: primaryColor,
+                    secondary: const CircleAvatar(
+                      backgroundColor: Color(0xFFDFF5EF),
+                      child: Icon(Icons.notifications_active_outlined, color: primaryColor),
+                    ),
+                    title: const Text(
+                      'Recordatorios de vacunas',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    ),
+                    subtitle: const Text(
+                      'Avisos preventivos y próximas citas',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    value: _recordatoriosActivos,
+                    onChanged: (val) => setState(() => _recordatoriosActivos = val),
                   ),
                   const Divider(height: 1),
-                  ListTile(
-                    leading: Icon(Icons.location_on_outlined, color: Colors.teal.shade700),
-                    title: const Text('Direcciones guardadas'),
-                    subtitle: const Text('Cancún, Quintana Roo'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {},
+                  const ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: Color(0xFFDFF5EF),
+                      child: Icon(Icons.local_hospital_outlined, color: primaryColor),
+                    ),
+                    title: Text(
+                      'Clínica Veterinaria Paw Portal',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    ),
+                    subtitle: Text(
+                      'Atención integral, consultas y urgencias',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
                   const Divider(height: 1),
-                  ListTile(
-                    leading: Icon(Icons.notifications_outlined, color: Colors.teal.shade700),
-                    title: const Text('Recordatorios de citas y vacunas'),
-                    trailing: Switch(
-                      value: _notificacionesActivas,
-                      activeColor: Colors.teal.shade700,
-                      onChanged: (valor) {
-                        setState(() => _notificacionesActivas = valor);
-                      },
+                  const ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: Color(0xFFDFF5EF),
+                      child: Icon(Icons.cloud_done_outlined, color: primaryColor),
+                    ),
+                    title: Text(
+                      'Expediente sincronizado',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    ),
+                    subtitle: Text(
+                      'Conectado en tiempo real con recepción',
+                      style: TextStyle(fontSize: 12),
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 24),
+
             SizedBox(
               width: double.infinity,
+              height: 48,
               child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.red.shade700,
-                  side: BorderSide(color: Colors.red.shade300),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
                 onPressed: _confirmarCerrarSesion,
-                icon: const Icon(Icons.logout),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFB91C1C),
+                  side: const BorderSide(color: Color(0xFFFECACA)),
+                  backgroundColor: const Color(0xFFFEF2F2),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                icon: const Icon(Icons.logout_rounded),
                 label: const Text(
                   'Cerrar Sesión',
                   style: TextStyle(fontWeight: FontWeight.bold),

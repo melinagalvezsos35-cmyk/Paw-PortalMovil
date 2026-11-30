@@ -1,6 +1,7 @@
-
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
 import '../utils/sesion_usuario.dart';
+import '../widgets/paw_ui.dart';
 import 'home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -12,201 +13,194 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nombreController = TextEditingController();
-  final _correoController = TextEditingController();
-  final _passwordController = TextEditingController();
-
+  final _nombreCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
   bool _esRegistro = false;
-  bool _ocultarPassword = true;
+  bool _cargando = false;
+  bool _ocultarPass = true;
 
-  final Color primaryTeal = const Color(0xFF00A896);
-
-  @override
-  void dispose() {
-    _nombreController.dispose();
-    _correoController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
-
-  void _procesarAcceso() {
+  Future<void> _enviar() async {
     if (!_formKey.currentState!.validate()) return;
 
-    // Guarda el nombre (si se registró) o lo toma del correo en memoria
-    SesionUsuario.iniciarSesion(
-      nuevoNombre: _esRegistro ? _nombreController.text : '',
-      nuevoCorreo: _correoController.text,
-    );
+    final email = _emailCtrl.text.trim();
+    final pass = _passCtrl.text.trim();
+    final nombre = _nombreCtrl.text.trim();
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const HomeScreen()),
-    );
+    setState(() => _cargando = true);
+
+    try {
+      if (_esRegistro) {
+        final registrado = await ApiService.registrarUsuario(nombre, email, pass);
+        if (!mounted) return;
+        if (registrado) {
+          setState(() => _esRegistro = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Cuenta creada. Ahora inicia sesión'),
+              backgroundColor: Color(0xFF0B6E5C),
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('No se pudo registrar (verifica si el correo ya existe)')),
+          );
+        }
+      } else {
+        final usuario = await ApiService.login(email, pass);
+        if (!mounted) return;
+        if (usuario != null) {
+          SesionUsuario.iniciarSesion(
+            id: usuario['id'],
+            nombre: usuario['nombre'],
+            email: usuario['email'],
+            rol: usuario['rol'] ?? 'cliente',
+          );
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const HomeScreen()),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Correo o contraseña incorrectos')),
+          );
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _cargando = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: Form(
-              key: _formKey,
+            padding: const EdgeInsets.all(20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Logo / Encabezado
-                  CircleAvatar(
-                    radius: 44,
-                    backgroundColor: primaryTeal.withOpacity(0.15),
-                    child: Icon(Icons.pets, size: 46, color: primaryTeal),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Paw Portal',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _esRegistro
-                        ? 'Crea tu cuenta para gestionar tus mascotas'
-                        : 'Inicia sesión para continuar',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 15),
-                  ),
-                  const SizedBox(height: 32),
-
-                  // Campo Nombre (solo visible al registrarse)
-                  if (_esRegistro) ...[
-                    TextFormField(
-                      controller: _nombreController,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: InputDecoration(
-                        labelText: 'Nombre completo',
-                        prefixIcon: Icon(Icons.person_outline, color: primaryTeal),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+                  TarjetaClinica(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const EstadoBadge(
+                          texto: 'Portal de Tutores',
+                          icono: Icons.pets,
                         ),
-                      ),
-                      validator: (value) {
-                        if (_esRegistro && (value == null || value.trim().isEmpty)) {
-                          return 'Ingresa tu nombre';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-
-                  // Campo Correo
-                  TextFormField(
-                    controller: _correoController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: InputDecoration(
-                      labelText: 'Correo electrónico',
-                      prefixIcon: Icon(Icons.email_outlined, color: primaryTeal),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Ingresa tu correo';
-                      }
-                      if (!value.contains('@')) {
-                        return 'Ingresa un correo válido';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Campo Contraseña
-                  TextFormField(
-                    controller: _passwordController,
-                    obscureText: _ocultarPassword,
-                    decoration: InputDecoration(
-                      labelText: 'Contraseña',
-                      prefixIcon: Icon(Icons.lock_outline, color: primaryTeal),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _ocultarPassword
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                        ),
-                        onPressed: () {
-                          setState(() => _ocultarPassword = !_ocultarPassword);
-                        },
-                      ),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.length < 4) {
-                        return 'Mínimo 4 caracteres';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Botón Principal
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: primaryTeal,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    onPressed: _procesarAcceso,
-                    child: Text(
-                      _esRegistro ? 'Registrarme y Entrar' : 'Iniciar Sesión',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Cambiar entre Login y Registro
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        _esRegistro
-                            ? '¿Ya tienes cuenta?'
-                            : '¿Aún no tienes cuenta?',
-                        style: TextStyle(color: Colors.grey.shade700),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          setState(() {
-                            _esRegistro = !_esRegistro;
-                            _formKey.currentState?.reset();
-                          });
-                        },
-                        child: Text(
-                          _esRegistro ? 'Inicia sesión' : 'Regístrate',
-                          style: TextStyle(
-                            color: primaryTeal,
+                        const SizedBox(height: 8),
+                        Text(
+                          _esRegistro ? 'Crear Cuenta de Tutor' : '¡Hola de nuevo, tutor!',
+                          style: const TextStyle(
+                            fontSize: 24,
                             fontWeight: FontWeight.bold,
+                            color: Color(0xFF0F172A),
                           ),
                         ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'El bienestar de tus mejores amigos en un solo lugar.',
+                          style: TextStyle(fontSize: 13, color: Colors.black54),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  TarjetaClinica(
+                    padding: const EdgeInsets.all(20),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_esRegistro) ...[
+                            TextFormField(
+                              controller: _nombreCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Nombre Completo',
+                                prefixIcon: Icon(Icons.person_outline),
+                              ),
+                              validator: (v) => (_esRegistro && (v == null || v.trim().isEmpty))
+                                  ? 'Ingresa tu nombre'
+                                  : null,
+                            ),
+                            const SizedBox(height: 14),
+                          ],
+                          TextFormField(
+                            controller: _emailCtrl,
+                            keyboardType: TextInputType.emailAddress,
+                            decoration: const InputDecoration(
+                              labelText: 'Correo del tutor',
+                              prefixIcon: Icon(Icons.mail_outline),
+                            ),
+                            validator: (v) => (v == null || !v.contains('@'))
+                                ? 'Ingresa un correo válido'
+                                : null,
+                          ),
+                          const SizedBox(height: 14),
+                          TextFormField(
+                            controller: _passCtrl,
+                            obscureText: _ocultarPass,
+                            decoration: InputDecoration(
+                              labelText: 'Contraseña',
+                              prefixIcon: const Icon(Icons.key_outlined),
+                              suffixIcon: IconButton(
+                                icon: Icon(_ocultarPass ? Icons.visibility_off : Icons.visibility),
+                                onPressed: () => setState(() => _ocultarPass = !_ocultarPass),
+                              ),
+                            ),
+                            validator: (v) => (v == null || v.length < 4)
+                                ? 'Mínimo 4 caracteres'
+                                : null,
+                          ),
+                          const SizedBox(height: 20),
+                          SizedBox(
+                            height: 50,
+                            child: ElevatedButton(
+                              onPressed: _cargando ? null : _enviar,
+                              child: _cargando
+                                  ? const CircularProgressIndicator(color: Colors.white)
+                                  : Text(
+                                      _esRegistro ? 'Crear mi cuenta →' : 'Ingresar a Paw Portal →',
+                                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                    ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  TarjetaClinica(
+                    color: const Color(0xFFE0F2FE),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const CircleAvatar(
+                        backgroundColor: Color(0xFF0284C7),
+                        child: Icon(Icons.pets, color: Colors.white, size: 18),
+                      ),
+                      title: Text(
+                        _esRegistro ? '¿Ya tienes cuenta?' : '¿Primera vez en Paw Portal?',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                      subtitle: Text(
+                        _esRegistro ? 'Accede a tus mascotas' : 'Regístrate y agenda tu cita',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      trailing: ElevatedButton(
+                        onPressed: () => setState(() => _esRegistro = !_esRegistro),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF0369A1),
+                        ),
+                        child: Text(_esRegistro ? 'Entrar' : 'Registrar'),
+                      ),
+                    ),
                   ),
                 ],
               ),

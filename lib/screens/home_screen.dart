@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
+import '../utils/sesion_usuario.dart';
+import '../widgets/paw_header.dart';
+import '../widgets/paw_ui.dart';
 import 'citas_screen.dart';
 import 'mascotas_screen.dart';
 import 'perfil_screen.dart';
@@ -11,422 +15,600 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _selectedIndex = 0;
-
-  // Tu color principal
-  final Color primaryTeal = const Color(0xFF00A896);
+  int _indiceActual = 0;
 
   @override
   Widget build(BuildContext context) {
-    final List<Widget> pantallas = [
-      _buildInicioScaffold(), // Índice 0: Inicio
-      const CitasScreen(),    // Índice 1: Mis Citas
-      const MascotasScreen(), // Índice 2: Mascotas
-      const PerfilScreen(),   // Índice 3: Perfil
+    final pantallas = [
+      _InicioTab(onIrA: (i) => setState(() => _indiceActual = i)),
+      const CitasScreen(),
+      const MascotasScreen(),
+      const PerfilScreen(),
     ];
 
     return Scaffold(
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: pantallas,
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: (index) {
-          setState(() {
-            _selectedIndex = index;
-          });
-        },
-        selectedItemColor: primaryTeal,
-        unselectedItemColor: Colors.grey,
-        type: BottomNavigationBarType.fixed,
-        items: const [
-          BottomNavigationBarItem(
+      body: pantallas[_indiceActual],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _indiceActual,
+        onDestinationSelected: (i) => setState(() => _indiceActual = i),
+        backgroundColor: Colors.white,
+        indicatorColor: const Color(0xFFDFF5EF),
+        destinations: const [
+          NavigationDestination(
             icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home),
+            selectedIcon: Icon(Icons.home_rounded, color: Color(0xFF0B6E5C)),
             label: 'Inicio',
           ),
-          BottomNavigationBarItem(
+          NavigationDestination(
             icon: Icon(Icons.calendar_today_outlined),
-            activeIcon: Icon(Icons.calendar_today),
-            label: 'Mis Citas',
+            selectedIcon: Icon(Icons.calendar_today_rounded, color: Color(0xFF0B6E5C)),
+            label: 'Citas',
           ),
-          BottomNavigationBarItem(
+          NavigationDestination(
             icon: Icon(Icons.pets_outlined),
-            activeIcon: Icon(Icons.pets),
+            selectedIcon: Icon(Icons.pets_rounded, color: Color(0xFF0B6E5C)),
             label: 'Mascotas',
           ),
-          BottomNavigationBarItem(
+          NavigationDestination(
             icon: Icon(Icons.person_outline),
-            activeIcon: Icon(Icons.person),
+            selectedIcon: Icon(Icons.person_rounded, color: Color(0xFF0B6E5C)),
             label: 'Perfil',
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildInicioScaffold() {
+class _InicioTab extends StatefulWidget {
+  final ValueChanged<int> onIrA;
+  const _InicioTab({required this.onIrA});
+
+  @override
+  State<_InicioTab> createState() => _InicioTabState();
+}
+
+class _InicioTabState extends State<_InicioTab> {
+  List _mascotas = [];
+  List _citas = [];
+  bool _cargando = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarDashboard();
+  }
+
+  Future<void> _cargarDashboard() async {
+    setState(() => _cargando = true);
+    try {
+      final mascotas = SesionUsuario.id != null
+          ? await ApiService.obtenerMascotas(SesionUsuario.id!)
+          : [];
+      final todasCitas = await ApiService.obtenerCitas();
+      final misCitas = todasCitas
+          .where((c) =>
+              (c['responsable'] ?? '').toString().toLowerCase() ==
+              (SesionUsuario.nombre ?? '').toLowerCase())
+          .toList();
+
+      if (mounted) {
+        setState(() {
+          _mascotas = mascotas;
+          _citas = misCitas;
+          _cargando = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _cargando = false);
+    }
+  }
+
+  void _mostrarAviso(String mensaje) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(mensaje),
+        backgroundColor: const Color(0xFF0B6E5C),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const primaryColor = Color(0xFF0B6E5C);
+    const orangeColor = Color(0xFFD97706);
+    const orangeBg = Color(0xFFFFF7ED);
+    final primerNombre = (SesionUsuario.nombre ?? 'Tutor').split(' ').first;
+    final mascotaPrincipal =
+        _mascotas.isNotEmpty ? (_mascotas.first['nombre'] ?? 'Toby') : 'tu peludo';
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
-      appBar: AppBar(
-        title: const Text(
-          'Paw Portal',
-          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        backgroundColor: primaryTeal,
-        elevation: 0,
+      appBar: PawHeader(
+        subtitulo: 'PAW PORTAL PARENTS',
+        titulo: 'Inicio',
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications_none, color: Colors.white),
-            onPressed: () {},
+            onPressed: _cargarDashboard,
+            icon: const Icon(Icons.refresh, color: Colors.white),
+            tooltip: 'Actualizar datos',
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 1. SALUDO
-            const Text(
-              '¡Hola, Usuario!',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Tus peludos están al día y protegidos',
-              style: TextStyle(color: Colors.grey[600]),
-            ),
-            const SizedBox(height: 20),
-
-            // 2. SECCIÓN: MIS MASCOTAS
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      body: _cargando
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(16),
               children: [
                 const Text(
-                  'Mis Mascotas',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                TextButton(
-                  onPressed: () => setState(() => _selectedIndex = 2),
-                  child: Text('Ver todas', style: TextStyle(color: primaryTeal)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 145, // Un poco más alta para que quepa el estado
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  _buildPetQuickCard(
-                    'Max',
-                    'Golden Retriever • 4 años',
-                    'Vacuna en 5 días',
-                    Icons.pets,
-                    Colors.orangeAccent,
-                  ),
-                  _buildPetQuickCard(
-                    'Luna',
-                    'Gato Siamés • 2 años',
-                    'Todo al día',
-                    Icons.pets,
-                    Colors.purpleAccent,
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 24),
-
-            // 3. SECCIÓN: PRÓXIMA CITA
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Próxima Cita',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                // Etiqueta "Confirmada"
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: primaryTeal.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    'Confirmada',
-                    style: TextStyle(
-                      color: primaryTeal,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  'FAMILIA PAW PORTAL',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: primaryColor,
+                    letterSpacing: 0.8,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Card(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-              elevation: 0,
-              color: Colors.white,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
+                const SizedBox(height: 2),
+                Text(
+                  '¡Hola, $primerNombre!',
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Row(
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: primaryTeal.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(Icons.calendar_month, color: primaryTeal, size: 32),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Vacuna Anual - Max',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    Icon(Icons.circle, size: 8, color: primaryColor),
+                    SizedBox(width: 6),
+                    Text(
+                      'Tus peludos están al día y protegidos',
+                      style: TextStyle(fontSize: 13, color: Colors.black54),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Mis Mascotas',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                    EstadoBadge(texto: '${_mascotas.length} REGISTRADAS'),
+                  ],
+                ),
+                const SizedBox(height: 10),
+
+                if (_mascotas.isEmpty)
+                  TarjetaClinica(
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const CircleAvatar(
+                        backgroundColor: Color(0xFFDFF5EF),
+                        child: Icon(Icons.pets, color: primaryColor),
+                      ),
+                      title: const Text(
+                        'Sin mascotas registradas',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: const Text('Agrega a tu compañero para ver su carnet'),
+                      trailing: TextButton(
+                        onPressed: () => widget.onIrA(2),
+                        child: const Text('Agregar'),
+                      ),
+                    ),
+                  )
+                else
+                  ..._mascotas.map((m) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: TarjetaClinica(
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const CircleAvatar(
+                              radius: 24,
+                              backgroundColor: Color(0xFFDFF5EF),
+                              child: Icon(Icons.pets, color: primaryColor),
+                            ),
+                            title: Text(
+                              m['nombre'] ?? 'Mascota',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
                               ),
-                              const SizedBox(height: 4),
-                              const Text(
-                                'Viernes 14 de Nov, 10:00 AM',
-                                style: TextStyle(color: Colors.grey, fontSize: 13),
+                            ),
+                            subtitle: Text('${m['raza'] ?? 'Mestizo'} • ${m['edad'] ?? ''}'),
+                            trailing: const EstadoBadge(
+                              texto: 'Al día',
+                              icono: Icons.check_circle,
+                            ),
+                            onTap: () => widget.onIrA(2),
+                          ),
+                        ),
+                      )),
+
+                const SizedBox(height: 14),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.event_available_outlined, color: primaryColor, size: 20),
+                        SizedBox(width: 6),
+                        Text(
+                          'Próxima Cita',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    if (_citas.isNotEmpty)
+                      EstadoBadge(
+                        texto: _citas.first['estado'] == 'confirmada'
+                            ? 'Confirmada'
+                            : 'Por confirmar',
+                        fondo: const Color(0xFFE0F2FE),
+                        textoColor: const Color(0xFF0369A1),
+                      )
+                    else
+                      TextButton(
+                        onPressed: () => widget.onIrA(1),
+                        child: const Text('Agendar'),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+
+                if (_citas.isEmpty)
+                  TarjetaClinica(
+                    color: primaryColor,
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const CircleAvatar(
+                        backgroundColor: Colors.white24,
+                        child: Icon(Icons.calendar_month, color: Colors.white),
+                      ),
+                      title: const Text(
+                        'Agenda tu próxima revisión',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      subtitle: const Text(
+                        'Reserva consulta, vacuna o baño en segundos',
+                        style: TextStyle(color: Colors.white70, fontSize: 12),
+                      ),
+                      trailing: ElevatedButton(
+                        onPressed: () => widget.onIrA(1),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: primaryColor,
+                        ),
+                        child: const Text('Reservar'),
+                      ),
+                    ),
+                  )
+                else
+                  TarjetaClinica(
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 58,
+                              height: 62,
+                              decoration: BoxDecoration(
+                                color: primaryColor,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    (_citas.first['fecha'] ?? '2026-12-25')
+                                        .toString()
+                                        .split('-')
+                                        .last,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const Text(
+                                    'CITA',
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      EstadoBadge(
+                                        texto: _citas.first['mascota'] ?? 'Mascota',
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        '• ${_citas.first['hora'] ?? ''}',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.black54,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _citas.first['servicio'] ?? 'Consulta General',
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const Text(
+                                    'Clínica Central Paw Portal',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.black54,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF5F8F7),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(Icons.location_on_outlined, size: 16, color: primaryColor),
+                              SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  'Av. Bonampak 1420 • Sede Central',
+                                  style: TextStyle(fontSize: 12, color: Colors.black87),
+                                ),
                               ),
                               Text(
-                                'Dr. Carlos Pérez • Clínica Central',
+                                '2.4 km',
                                 style: TextStyle(
-                                  color: primaryTeal,
-                                  fontWeight: FontWeight.w500,
-                                  fontSize: 13,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: primaryColor,
                                 ),
                               ),
                             ],
                           ),
                         ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => _mostrarAviso('Abriendo mapa hacia Clínica Central'),
+                                icon: const Icon(Icons.near_me_outlined, size: 15),
+                                label: const Text('Llegar', style: TextStyle(fontSize: 11)),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => _mostrarAviso('Recordatorio guardado en calendario'),
+                                icon: const Icon(Icons.event_note_outlined, size: 15),
+                                label: const Text('Agendar', style: TextStyle(fontSize: 11)),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => widget.onIrA(1),
+                                icon: const Icon(Icons.edit_calendar_outlined, size: 15),
+                                label: const Text('Cambiar', style: TextStyle(fontSize: 11)),
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
-                    const Divider(height: 24),
-                    // Botones rápidos dentro de la tarjeta
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  ),
+
+                const SizedBox(height: 18),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Row(
                       children: [
-                        TextButton.icon(
-                          onPressed: () => setState(() => _selectedIndex = 1),
-                          icon: Icon(Icons.edit_calendar, size: 18, color: primaryTeal),
-                          label: Text('Reprogramar', style: TextStyle(color: primaryTeal)),
-                        ),
-                        TextButton.icon(
-                          onPressed: () => setState(() => _selectedIndex = 1),
-                          icon: const Icon(Icons.info_outline, size: 18, color: Colors.grey),
-                          label: const Text('Detalles', style: TextStyle(color: Colors.grey)),
+                        Icon(Icons.notifications_active_outlined, color: orangeColor, size: 20),
+                        SizedBox(width: 6),
+                        Text(
+                          'Salud Preventiva',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                         ),
                       ],
+                    ),
+                    TextButton(
+                      onPressed: () => widget.onIrA(2),
+                      child: const Text('Ver carnet'),
                     ),
                   ],
                 ),
-              ),
-            ),
+                const SizedBox(height: 6),
 
-            const SizedBox(height: 24),
-
-            // 4. SECCIÓN NUEVA: SALUD PREVENTIVA
-            const Text(
-              'Salud Preventiva',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: Colors.orange.withOpacity(0.3)),
-              ),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: Colors.orange.withOpacity(0.15),
-                    child: const Icon(Icons.medication_liquid, color: Colors.orange),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Antiparasitario de Max',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Vence su dosis trimestral pronto',
-                          style: TextStyle(color: Colors.grey[600], fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                  ElevatedButton(
-                    onPressed: () => setState(() => _selectedIndex = 1),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryTeal,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                TarjetaClinica(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const CircleAvatar(
+                            radius: 22,
+                            backgroundColor: Color(0xFFFEF3C7),
+                            child: Icon(Icons.medication_outlined, color: orangeColor),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        'Antiparasitario de $mascotaPrincipal',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 15,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const EstadoBadge(
+                                      texto: 'Próxima dosis',
+                                      fondo: orangeBg,
+                                      textoColor: orangeColor,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  'Vence su dosis trimestral preventiva. Protege contra pulgas y parásitos internos.',
+                                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                    ),
-                    child: const Text('Agendar', style: TextStyle(fontSize: 12)),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => widget.onIrA(1),
+                              child: const Text('Pedir Cita'),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              onPressed: () => _mostrarAviso('Solicitud de reposición enviada a farmacia'),
+                              icon: const Icon(Icons.shopping_bag_outlined, size: 16),
+                              label: const Text('Reposición'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                ),
 
-            const SizedBox(height: 24),
+                const SizedBox(height: 18),
 
-            // 5. SECCIÓN NUEVA: CONSEJO VETERINARIO + IMAGEN
-            const Text(
-              'Consejo Veterinario',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: primaryTeal.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+                TarjetaClinica(
+                  padding: EdgeInsets.zero,
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: primaryTeal,
-                          borderRadius: BorderRadius.circular(12),
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [Color(0xFF0B6E5C), Color(0xFF149980)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
                         ),
-                        child: const Icon(Icons.health_and_safety, color: Colors.white, size: 30),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'Cuidado dental en mascotas',
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white24,
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: const Text(
+                                    'CONSEJO DEL MES',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Text(
+                                  'Paw Portal Wellness',
+                                  style: TextStyle(color: Colors.white70, fontSize: 12),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            const Text(
+                              'Cuidado dental: la clave para un aliento sano y longevidad',
                               style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
                                 fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                                color: primaryTeal,
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Cepillar sus dientes 2 veces por semana previene el sarro y mantiene su aliento sano.',
-                              style: TextStyle(color: Colors.grey[700], fontSize: 13),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'El sarro acumulado puede derivar en problemas renales. Cepillar los dientes de tu mascota 2 veces por semana o usar premios enzimáticos reduce el sarro hasta un 70%.',
+                              style: TextStyle(fontSize: 12.5, color: Colors.black87, height: 1.4),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Por Equipo Médico Paw Portal',
+                                  style: TextStyle(fontSize: 11, color: Colors.black54),
+                                ),
+                                TextButton(
+                                  onPressed: () => _mostrarAviso('Consejo guardado en tus favoritos'),
+                                  child: const Text('Guardar tip →'),
+                                ),
+                              ],
                             ),
                           ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.network(
-                      'https://images.stockcake.com/public/a/d/1/ad1db7b4-fbc2-44cd-9ce3-03399e57d54b_large/veterinarian-examining-dog-stockcake.jpg',
-                      height: 150,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-
-            // Espacio extra al final para que el botón flotante no tape la última tarjeta
-            const SizedBox(height: 75),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => setState(() => _selectedIndex = 1),
-        backgroundColor: primaryTeal,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text(
-          'Nueva Cita',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-      ),
-    );
-  }
-
-  // Tarjeta de mascota actualizada (recibe también el estado)
-  Widget _buildPetQuickCard(
-    String name,
-    String breed,
-    String status,
-    IconData icon,
-    Color color,
-  ) {
-    return Container(
-      width: 165,
-      margin: const EdgeInsets.only(right: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          )
-        ],
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CircleAvatar(
-            backgroundColor: color.withOpacity(0.15),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          const SizedBox(height: 8),
-          Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text(
-            breed,
-            style: TextStyle(fontSize: 11, color: Colors.grey[600]),
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 6),
-          // Etiqueta de estado abajo
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              status,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: color,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
