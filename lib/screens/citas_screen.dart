@@ -112,9 +112,19 @@ class _CitasScreenState extends State<CitasScreen> {
     final responsableCtrl = TextEditingController(
       text: (cita['responsable'] ?? '').toString(),
     );
+    final telCita =
+        (cita['telefono_principal'] ?? cita['telefono'] ?? '').toString();
     final telefonoCtrl = TextEditingController(
-      text: (cita['telefono_principal'] ?? cita['telefono'] ?? '').toString(),
+      text: telCita.isNotEmpty ? telCita : (SesionUsuario.telefono ?? ''),
     );
+    final telSecCita = (cita['telefono_secundario'] ?? '').toString();
+    final telefonoSecCtrl = TextEditingController(
+      text: telSecCita.isNotEmpty
+          ? telSecCita
+          : (SesionUsuario.telefonoSecundario ?? ''),
+    );
+    bool mostrarTelefonoSecundario = telefonoSecCtrl.text.trim().isNotEmpty;
+
     final fechaCtrl = TextEditingController(
       text: (cita['fecha'] ?? '').toString().split('T').first,
     );
@@ -132,176 +142,212 @@ class _CitasScreenState extends State<CitasScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          left: 20,
-          right: 20,
-          top: 20,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-        ),
-        child: Form(
-          key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'Editar Cita',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: mascotaCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre de la mascota',
-                    prefixIcon: Icon(Icons.pets),
-                  ),
-                  validator: (v) =>
-                      v == null || v.trim().isEmpty
-                          ? 'Ingresa el nombre de la mascota'
-                          : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: responsableCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Responsable',
-                    prefixIcon: Icon(Icons.person_outline),
-                  ),
-                  validator: (v) =>
-                      v == null || v.trim().isEmpty
-                          ? 'Ingresa el responsable'
-                          : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: telefonoCtrl,
-                  keyboardType: TextInputType.phone,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                  ],
-                  decoration: const InputDecoration(
-                    labelText: 'Teléfono de contacto',
-                    prefixIcon: Icon(Icons.phone_outlined),
-                  ),
-                  validator: (v) =>
-                      v == null || v.trim().length < 8
-                          ? 'Ingresa un teléfono válido'
-                          : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: fechaCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Fecha (AAAA-MM-DD)',
-                    prefixIcon: Icon(Icons.calendar_today),
-                  ),
-                  validator: (v) =>
-                      v == null || v.trim().isEmpty
-                          ? 'Ingresa la fecha'
-                          : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: horaCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Hora',
-                    prefixIcon: Icon(Icons.access_time),
-                  ),
-                  validator: (v) =>
-                      v == null || v.trim().isEmpty
-                          ? 'Ingresa la hora'
-                          : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: servicioCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Servicio',
-                    prefixIcon: Icon(Icons.medical_services_outlined),
-                  ),
-                  validator: (v) =>
-                      v == null || v.trim().isEmpty
-                          ? 'Ingresa el servicio'
-                          : null,
-                ),
-                const SizedBox(height: 18),
-                SizedBox(
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      if (!formKey.currentState!.validate()) return;
-
-                      final datos = {
-                        'mascota': mascotaCtrl.text.trim(),
-                        'responsable': responsableCtrl.text.trim(),
-                        'telefono_principal': telefonoCtrl.text.trim(),
-                        'telefono_secundario':
-                            cita['telefono_secundario'],
-                        'fecha': fechaCtrl.text.trim(),
-                        'hora': horaCtrl.text.trim(),
-                        'servicio': servicioCtrl.text.trim(),
-                        'empleado_asignado':
-                            cita['empleado_asignado'] ?? 'Por asignar',
-                        'dejo_ine': cita['dejo_ine'] ?? false,
-                        'servicio_pagado':
-                            cita['servicio_pagado'] ?? false,
-                        'estado': cita['estado'] ?? 'por_confirmar',
-                      };
-
-                      final idCita = int.tryParse(
-                        cita['id'].toString(),
-                      );
-
-                      if (idCita == null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('No se encontró el ID de la cita'),
-                          ),
-                        );
-                        return;
-                      }
-
-                      final ok = await ApiService.actualizarCita(
-                        idCita,
-                        datos,
-                      );
-
-                      if (!ctx.mounted) return;
-                      Navigator.pop(ctx);
-
-                      if (ok) {
-                        await _cargarDatos();
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Cita actualizada correctamente'),
-                              backgroundColor: Color(0xFF0B6E5C),
-                            ),
-                          );
-                        }
-                      } else {
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('No se pudo actualizar la cita'),
-                              backgroundColor: Colors.red,
-                            ),
-                          );
-                        }
-                      }
-                    },
-                    child: const Text(
-                      'Guardar Cambios',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Editar Cita',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: mascotaCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Nombre de la mascota',
+                      prefixIcon: Icon(Icons.pets),
+                    ),
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Ingresa el nombre de la mascota'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: responsableCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Responsable',
+                      prefixIcon: Icon(Icons.person_outline),
+                    ),
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Ingresa el responsable'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: telefonoCtrl,
+                    keyboardType: TextInputType.phone,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                    ],
+                    decoration: const InputDecoration(
+                      labelText: 'Teléfono de contacto',
+                      prefixIcon: Icon(Icons.phone_outlined),
+                    ),
+                    validator: (v) => v == null || v.trim().length < 8
+                        ? 'Ingresa un teléfono válido'
+                        : null,
+                  ),
+                  if (!mostrarTelefonoSecundario)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => setModalState(
+                          () => mostrarTelefonoSecundario = true,
+                        ),
+                        icon: const Icon(Icons.add_call, size: 18),
+                        label: const Text('Agregar otro teléfono de contacto'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF0B6E5C),
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                        ),
+                      ),
+                    )
+                  else ...[
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: telefonoSecCtrl,
+                      keyboardType: TextInputType.phone,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                      ],
+                      decoration: InputDecoration(
+                        labelText: 'Otro teléfono de contacto (opcional)',
+                        prefixIcon: const Icon(Icons.contact_phone_outlined),
+                        suffixIcon: IconButton(
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () => setModalState(() {
+                            telefonoSecCtrl.clear();
+                            mostrarTelefonoSecundario = false;
+                          }),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: fechaCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Fecha (AAAA-MM-DD)',
+                      prefixIcon: Icon(Icons.calendar_today),
+                    ),
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Ingresa la fecha'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: horaCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Hora',
+                      prefixIcon: Icon(Icons.access_time),
+                    ),
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Ingresa la hora'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: servicioCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Servicio',
+                      prefixIcon: Icon(Icons.medical_services_outlined),
+                    ),
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Ingresa el servicio'
+                        : null,
+                  ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        if (!formKey.currentState!.validate()) return;
+
+                        final telSec = telefonoSecCtrl.text.trim();
+                        SesionUsuario.actualizarPerfil(
+                          telefonoUsuario: telefonoCtrl.text.trim(),
+                          telefonoSecundarioUsuario: telSec,
+                        );
+
+                        final datos = {
+                          'mascota': mascotaCtrl.text.trim(),
+                          'responsable': responsableCtrl.text.trim(),
+                          'telefono_principal': telefonoCtrl.text.trim(),
+                          'telefono_secundario':
+                              telSec.isNotEmpty ? telSec : null,
+                          'fecha': fechaCtrl.text.trim(),
+                          'hora': horaCtrl.text.trim(),
+                          'servicio': servicioCtrl.text.trim(),
+                          'empleado_asignado':
+                              cita['empleado_asignado'] ?? 'Por asignar',
+                          'dejo_ine': cita['dejo_ine'] ?? false,
+                          'servicio_pagado':
+                              cita['servicio_pagado'] ?? false,
+                          'estado': cita['estado'] ?? 'por_confirmar',
+                        };
+
+                        final idCita = int.tryParse(cita['id'].toString());
+
+                        if (idCita == null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('No se encontró el ID de la cita'),
+                            ),
+                          );
+                          return;
+                        }
+
+                        final ok = await ApiService.actualizarCita(
+                          idCita,
+                          datos,
+                        );
+
+                        if (!ctx.mounted) return;
+                        Navigator.pop(ctx);
+
+                        if (ok) {
+                          await _cargarDatos();
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Cita actualizada correctamente'),
+                                backgroundColor: Color(0xFF0B6E5C),
+                              ),
+                            );
+                          }
+                        } else {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('No se pudo actualizar la cita'),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        }
+                      },
+                      child: const Text(
+                        'Guardar Cambios',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -311,6 +357,7 @@ class _CitasScreenState extends State<CitasScreen> {
     mascotaCtrl.dispose();
     responsableCtrl.dispose();
     telefonoCtrl.dispose();
+    telefonoSecCtrl.dispose();
     fechaCtrl.dispose();
     horaCtrl.dispose();
     servicioCtrl.dispose();
@@ -378,7 +425,14 @@ class _CitasScreenState extends State<CitasScreen> {
     final mascotaCtrl = TextEditingController(
       text: _misMascotas.isNotEmpty ? _misMascotas.first['nombre'] : '',
     );
-    final telefonoCtrl = TextEditingController();
+    final telefonoCtrl = TextEditingController(
+      text: SesionUsuario.telefono ?? '',
+    );
+    final telefonoSecCtrl = TextEditingController(
+      text: SesionUsuario.telefonoSecundario ?? '',
+    );
+    bool mostrarTelefonoSecundario = telefonoSecCtrl.text.trim().isNotEmpty;
+
     final fechaCtrl = TextEditingController(text: '2026-12-05');
     int horaSeleccionada = 9;
     int minutoSeleccionado = 30;
@@ -753,6 +807,41 @@ class _CitasScreenState extends State<CitasScreen> {
                         ? 'Ingresa un teléfono válido'
                         : null,
                   ),
+                  if (!mostrarTelefonoSecundario)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => setModalState(
+                          () => mostrarTelefonoSecundario = true,
+                        ),
+                        icon: const Icon(Icons.add_call, size: 18),
+                        label: const Text('Agregar otro teléfono de contacto'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF0B6E5C),
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                        ),
+                      ),
+                    )
+                  else ...[
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: telefonoSecCtrl,
+                      keyboardType: TextInputType.phone,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: InputDecoration(
+                        labelText: 'Otro teléfono de contacto (opcional)',
+                        hintText: 'Ej. Familiar o emergencia',
+                        prefixIcon: const Icon(Icons.contact_phone_outlined),
+                        suffixIcon: IconButton(
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () => setModalState(() {
+                            telefonoSecCtrl.clear();
+                            mostrarTelefonoSecundario = false;
+                          }),
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: fechaCtrl,
@@ -787,10 +876,20 @@ class _CitasScreenState extends State<CitasScreen> {
                     child: ElevatedButton(
                       onPressed: () async {
                         if (!formKey.currentState!.validate()) return;
+                        final telPrincipal = telefonoCtrl.text.trim();
+                        final telSec = telefonoSecCtrl.text.trim();
+
+                        SesionUsuario.actualizarPerfil(
+                          telefonoUsuario: telPrincipal,
+                          telefonoSecundarioUsuario: telSec,
+                        );
+
                         final ok = await ApiService.agendarCita(
                           mascota: mascotaCtrl.text.trim(),
                           responsable: SesionUsuario.nombre ?? 'Cliente Móvil',
-                          telefono: telefonoCtrl.text.trim(),
+                          telefono: telPrincipal,
+                          telefonoSecundario:
+                              telSec.isNotEmpty ? telSec : null,
                           fecha: fechaCtrl.text.trim(),
                           hora: horaCtrl.text.trim(),
                           servicio: servicioSeleccionado,
@@ -1015,8 +1114,7 @@ class _CitasScreenState extends State<CitasScreen> {
                                 children: [
                                   Expanded(
                                     child: OutlinedButton.icon(
-                                      onPressed: () =>
-                                          _abrirModalEditarCita(
+                                      onPressed: () => _abrirModalEditarCita(
                                         Map<String, dynamic>.from(cita),
                                       ),
                                       icon: const Icon(Icons.edit_outlined),

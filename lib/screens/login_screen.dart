@@ -52,13 +52,25 @@ class _LoginScreenState extends State<LoginScreen> {
         if (!mounted) return;
 
         if (ok) {
-          SesionUsuario.iniciarSesion(
-            idUsuario: 1,
-            nombreUsuario: nombre,
-            emailUsuario: email,
-            telefonoUsuario: telefono,
-          );
-          _irAlInicio();
+          final resLogin = await ApiService.login(email, password);
+          if (!mounted) return;
+
+          final user = resLogin?['usuario'] ?? resLogin;
+          final idReal = int.tryParse((user?['id'] ?? '').toString());
+
+          if (idReal != null) {
+            SesionUsuario.iniciarSesion(
+              idUsuario: idReal,
+              nombreUsuario: (user?['nombre'] ?? nombre).toString(),
+              emailUsuario: (user?['email'] ?? email).toString(),
+              telefonoUsuario: telefono,
+            );
+            _irAlInicio();
+          } else {
+            _mostrarError(
+              'Cuenta creada, pero no se pudo obtener el ID del usuario',
+            );
+          }
         } else {
           _mostrarError('No se pudo completar el registro');
         }
@@ -69,16 +81,22 @@ class _LoginScreenState extends State<LoginScreen> {
 
         if (res != null && res['error'] == null) {
           final user = res['usuario'] ?? res;
+          final idReal = int.tryParse((user['id'] ?? '').toString());
           final telBackend =
               (user['telefono'] ?? user['telefono_principal'] ?? '').toString();
-          SesionUsuario.iniciarSesion(
-            idUsuario: int.tryParse((user['id'] ?? 1).toString()) ?? 1,
-            nombreUsuario:
-                (user['nombre'] ?? email.split('@').first).toString(),
-            emailUsuario: (user['email'] ?? email).toString(),
-            telefonoUsuario: telefono.isNotEmpty ? telefono : telBackend,
-          );
-          _irAlInicio();
+
+          if (idReal != null) {
+            SesionUsuario.iniciarSesion(
+              idUsuario: idReal,
+              nombreUsuario:
+                  (user['nombre'] ?? email.split('@').first).toString(),
+              emailUsuario: (user['email'] ?? email).toString(),
+              telefonoUsuario: telefono.isNotEmpty ? telefono : telBackend,
+            );
+            _irAlInicio();
+          } else {
+            _mostrarError('No se pudo identificar el usuario');
+          }
         } else {
           _mostrarError(
             res?['error']?.toString() ?? 'Correo o contraseña incorrectos',
