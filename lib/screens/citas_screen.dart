@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -57,6 +58,277 @@ class _CitasScreenState extends State<CitasScreen> {
     final h = hora12.toString().padLeft(2, '0');
     final m = minutos.toString().padLeft(2, '0');
     return '$h:$m $periodo';
+  }
+
+  // EDITAR CITA
+  Future<void> _abrirModalEditarCita(Map<String, dynamic> cita) async {
+    final formKey = GlobalKey<FormState>();
+
+    final mascotaCtrl = TextEditingController(
+      text: (cita['mascota'] ?? '').toString(),
+    );
+    final responsableCtrl = TextEditingController(
+      text: (cita['responsable'] ?? '').toString(),
+    );
+    final telefonoCtrl = TextEditingController(
+      text: (cita['telefono_principal'] ?? cita['telefono'] ?? '').toString(),
+    );
+    final fechaCtrl = TextEditingController(
+      text: (cita['fecha'] ?? '').toString().split('T').first,
+    );
+    final horaCtrl = TextEditingController(
+      text: (cita['hora'] ?? '').toString(),
+    );
+    final servicioCtrl = TextEditingController(
+      text: (cita['servicio'] ?? '').toString(),
+    );
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 20,
+          bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
+        child: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Editar Cita',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: mascotaCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Nombre de la mascota',
+                    prefixIcon: Icon(Icons.pets),
+                  ),
+                  validator: (v) =>
+                      v == null || v.trim().isEmpty
+                          ? 'Ingresa el nombre de la mascota'
+                          : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: responsableCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Responsable',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
+                  validator: (v) =>
+                      v == null || v.trim().isEmpty
+                          ? 'Ingresa el responsable'
+                          : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: telefonoCtrl,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                  ],
+                  decoration: const InputDecoration(
+                    labelText: 'Teléfono de contacto',
+                    prefixIcon: Icon(Icons.phone_outlined),
+                  ),
+                  validator: (v) =>
+                      v == null || v.trim().length < 8
+                          ? 'Ingresa un teléfono válido'
+                          : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: fechaCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Fecha (AAAA-MM-DD)',
+                    prefixIcon: Icon(Icons.calendar_today),
+                  ),
+                  validator: (v) =>
+                      v == null || v.trim().isEmpty
+                          ? 'Ingresa la fecha'
+                          : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: horaCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Hora',
+                    prefixIcon: Icon(Icons.access_time),
+                  ),
+                  validator: (v) =>
+                      v == null || v.trim().isEmpty
+                          ? 'Ingresa la hora'
+                          : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: servicioCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Servicio',
+                    prefixIcon: Icon(Icons.medical_services_outlined),
+                  ),
+                  validator: (v) =>
+                      v == null || v.trim().isEmpty
+                          ? 'Ingresa el servicio'
+                          : null,
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      if (!formKey.currentState!.validate()) return;
+
+                      final datos = {
+                        'mascota': mascotaCtrl.text.trim(),
+                        'responsable': responsableCtrl.text.trim(),
+                        'telefono_principal': telefonoCtrl.text.trim(),
+                        'telefono_secundario':
+                            cita['telefono_secundario'],
+                        'fecha': fechaCtrl.text.trim(),
+                        'hora': horaCtrl.text.trim(),
+                        'servicio': servicioCtrl.text.trim(),
+                        'empleado_asignado':
+                            cita['empleado_asignado'] ?? 'Por asignar',
+                        'dejo_ine': cita['dejo_ine'] ?? false,
+                        'servicio_pagado':
+                            cita['servicio_pagado'] ?? false,
+                        'estado': cita['estado'] ?? 'por_confirmar',
+                      };
+
+                      final idCita = int.tryParse(
+                        cita['id'].toString(),
+                      );
+
+                      if (idCita == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('No se encontró el ID de la cita'),
+                          ),
+                        );
+                        return;
+                      }
+
+                      final ok = await ApiService.actualizarCita(
+                        idCita,
+                        datos,
+                      );
+
+                      if (!ctx.mounted) return;
+                      Navigator.pop(ctx);
+
+                      if (ok) {
+                        await _cargarDatos();
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Cita actualizada correctamente'),
+                              backgroundColor: Color(0xFF0B6E5C),
+                            ),
+                          );
+                        }
+                      } else {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('No se pudo actualizar la cita'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      }
+                    },
+                    child: const Text(
+                      'Guardar Cambios',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    mascotaCtrl.dispose();
+    responsableCtrl.dispose();
+    telefonoCtrl.dispose();
+    fechaCtrl.dispose();
+    horaCtrl.dispose();
+    servicioCtrl.dispose();
+  }
+
+  // CANCELAR CITA SIN ELIMINARLA DE LA BASE DE DATOS
+  Future<void> _cancelarCita(Map<String, dynamic> cita) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cancelar cita'),
+        content: Text(
+          '¿Estás seguro de que deseas cancelar la cita de ${cita['mascota']}? El registro se conservará en el sistema.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Volver'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Sí, cancelar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar != true) return;
+
+    final idCita = int.tryParse(cita['id'].toString());
+
+    if (idCita == null) return;
+
+    final ok = await ApiService.eliminarCita(idCita);
+
+    if (!mounted) return;
+
+    if (ok) {
+      await _cargarDatos();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('La cita se canceló correctamente'),
+            backgroundColor: Color(0xFF0B6E5C),
+          ),
+        );
+      }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo cancelar la cita'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   void _abrirModalAgendarCita() {
@@ -513,6 +785,7 @@ class _CitasScreenState extends State<CitasScreen> {
   @override
   Widget build(BuildContext context) {
     const primaryColor = Color(0xFF0B6E5C);
+
     final citasVisibles = _filtroEstado == 'todas'
         ? _citas
         : _citas.where((c) => c['estado'] == _filtroEstado).toList();
@@ -591,6 +864,10 @@ class _CitasScreenState extends State<CitasScreen> {
                       value: 'por_confirmar',
                       label: Text('Pendientes'),
                     ),
+                    ButtonSegment(
+                      value: 'cancelada',
+                      label: Text('Canceladas'),
+                    ),
                   ],
                   selected: {_filtroEstado},
                   onSelectionChanged: (nuevo) =>
@@ -609,7 +886,10 @@ class _CitasScreenState extends State<CitasScreen> {
                   )
                 else
                   ...citasVisibles.map((cita) {
-                    final confirmada = cita['estado'] == 'confirmada';
+                    final estado = cita['estado']?.toString() ?? '';
+                    final confirmada = estado == 'confirmada';
+                    final cancelada = estado == 'cancelada';
+
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: TarjetaClinica(
@@ -620,18 +900,26 @@ class _CitasScreenState extends State<CitasScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 EstadoBadge(
-                                  texto: confirmada
-                                      ? 'Confirmada'
-                                      : 'Por Confirmar',
-                                  fondo: confirmada
-                                      ? const Color(0xFFDFF5EF)
-                                      : const Color(0xFFFEF3C7),
-                                  textoColor: confirmada
-                                      ? primaryColor
-                                      : const Color(0xFFB45309),
-                                  icono: confirmada
-                                      ? Icons.check_circle
-                                      : Icons.schedule,
+                                  texto: cancelada
+                                      ? 'Cancelada'
+                                      : confirmada
+                                          ? 'Confirmada'
+                                          : 'Por Confirmar',
+                                  fondo: cancelada
+                                      ? const Color(0xFFFEE2E2)
+                                      : confirmada
+                                          ? const Color(0xFFDFF5EF)
+                                          : const Color(0xFFFEF3C7),
+                                  textoColor: cancelada
+                                      ? Colors.red
+                                      : confirmada
+                                          ? primaryColor
+                                          : const Color(0xFFB45309),
+                                  icono: cancelada
+                                      ? Icons.cancel
+                                      : confirmada
+                                          ? Icons.check_circle
+                                          : Icons.schedule,
                                 ),
                                 Text(
                                   '${cita['fecha']} • ${cita['hora']}',
@@ -650,13 +938,15 @@ class _CitasScreenState extends State<CitasScreen> {
                                 child: Icon(Icons.pets, color: primaryColor),
                               ),
                               title: Text(
-                                cita['mascota'],
+                                cita['mascota']?.toString() ?? '',
                                 style: const TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              subtitle: Text(cita['servicio']),
+                              subtitle: Text(
+                                cita['servicio']?.toString() ?? '',
+                              ),
                             ),
                             Container(
                               width: double.infinity,
@@ -666,13 +956,49 @@ class _CitasScreenState extends State<CitasScreen> {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
-                                'Traer a ${cita['mascota']} 10 min antes con correa o transportadora.',
+                                cancelada
+                                    ? 'Esta cita fue cancelada.'
+                                    : 'Traer a ${cita['mascota']} 10 min antes con correa o transportadora.',
                                 style: const TextStyle(
                                   fontSize: 12,
                                   color: Color(0xFF9A3412),
                                 ),
                               ),
                             ),
+                            if (!cancelada) ...[
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: () =>
+                                          _abrirModalEditarCita(
+                                        Map<String, dynamic>.from(cita),
+                                      ),
+                                      icon: const Icon(Icons.edit_outlined),
+                                      label: const Text('Editar'),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: primaryColor,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: ElevatedButton.icon(
+                                      onPressed: () => _cancelarCita(
+                                        Map<String, dynamic>.from(cita),
+                                      ),
+                                      icon: const Icon(Icons.cancel_outlined),
+                                      label: const Text('Cancelar'),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.red,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ],
                         ),
                       ),
