@@ -18,13 +18,23 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _indiceActual = 0;
+  Key _inicioKey = UniqueKey();
+
+  void _cambiarTab(int nuevoIndice) {
+    setState(() {
+      _indiceActual = nuevoIndice;
+      if (nuevoIndice == 0) {
+        _inicioKey = UniqueKey();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final pantallas = [
-      _InicioTab(onIrA: (i) => setState(() => _indiceActual = i)),
+      _InicioTab(key: _inicioKey, onIrA: _cambiarTab),
       const CitasScreen(),
-      MascotasScreen(onIrA: (i) => setState(() => _indiceActual = i)),
+      MascotasScreen(onIrA: _cambiarTab),
       const PerfilScreen(),
     ];
 
@@ -32,7 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: pantallas[_indiceActual],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _indiceActual,
-        onDestinationSelected: (i) => setState(() => _indiceActual = i),
+        onDestinationSelected: _cambiarTab,
         backgroundColor: Colors.white,
         indicatorColor: const Color(0xFFDFF5EF),
         destinations: const [
@@ -43,7 +53,10 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           NavigationDestination(
             icon: Icon(Icons.calendar_today_outlined),
-            selectedIcon: Icon(Icons.calendar_today_rounded, color: Color(0xFF0B6E5C)),
+            selectedIcon: Icon(
+              Icons.calendar_today_rounded,
+              color: Color(0xFF0B6E5C),
+            ),
             label: 'Citas',
           ),
           NavigationDestination(
@@ -64,7 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
 class _InicioTab extends StatefulWidget {
   final ValueChanged<int> onIrA;
-  const _InicioTab({required this.onIrA});
+  const _InicioTab({super.key, required this.onIrA});
 
   @override
   State<_InicioTab> createState() => _InicioTabState();
@@ -113,11 +126,13 @@ class _InicioTabState extends State<_InicioTab> {
           ? await ApiService.obtenerMascotas(SesionUsuario.id!)
           : [];
       final todasCitas = await ApiService.obtenerCitas();
-      final misCitas = todasCitas
-          .where((c) =>
-              (c['responsable'] ?? '').toString().toLowerCase() ==
-              (SesionUsuario.nombre ?? '').toLowerCase())
-          .toList();
+      final misCitas = todasCitas.where((c) {
+        final esMia =
+            (c['responsable'] ?? '').toString().toLowerCase() ==
+            (SesionUsuario.nombre ?? '').toLowerCase();
+        final estado = (c['estado'] ?? '').toString().toLowerCase();
+        return esMia && estado != 'cancelada';
+      }).toList();
 
       if (mounted) {
         setState(() {
@@ -198,7 +213,10 @@ class _InicioTabState extends State<_InicioTab> {
                   children: [
                     const Text(
                       'Mis Mascotas',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     EstadoBadge(texto: '${_mascotas.length} REGISTRADAS'),
                   ],
@@ -217,7 +235,9 @@ class _InicioTabState extends State<_InicioTab> {
                         'Sin mascotas registradas',
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      subtitle: const Text('Agrega a tu compañero para ver su carnet'),
+                      subtitle: const Text(
+                        'Agrega a tu compañero para ver su carnet',
+                      ),
                       trailing: TextButton(
                         onPressed: () => widget.onIrA(2),
                         child: const Text('Agregar'),
@@ -225,32 +245,36 @@ class _InicioTabState extends State<_InicioTab> {
                     ),
                   )
                 else
-                  ..._mascotas.map((m) => Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: TarjetaClinica(
-                          child: ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: const CircleAvatar(
-                              radius: 24,
-                              backgroundColor: Color(0xFFDFF5EF),
-                              child: Icon(Icons.pets, color: primaryColor),
-                            ),
-                            title: Text(
-                              m['nombre'] ?? 'Mascota',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                              ),
-                            ),
-                            subtitle: Text('${m['raza'] ?? 'Mestizo'} • ${m['edad'] ?? ''}'),
-                            trailing: const EstadoBadge(
-                              texto: 'Al día',
-                              icono: Icons.check_circle,
-                            ),
-                            onTap: () => widget.onIrA(2),
+                  ..._mascotas.map(
+                    (m) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: TarjetaClinica(
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const CircleAvatar(
+                            radius: 24,
+                            backgroundColor: Color(0xFFDFF5EF),
+                            child: Icon(Icons.pets, color: primaryColor),
                           ),
+                          title: Text(
+                            m['nombre'] ?? 'Mascota',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          subtitle: Text(
+                            '${m['raza'] ?? 'Mestizo'} • ${m['edad'] ?? ''}',
+                          ),
+                          trailing: const EstadoBadge(
+                            texto: 'Al día',
+                            icono: Icons.check_circle,
+                          ),
+                          onTap: () => widget.onIrA(2),
                         ),
-                      )),
+                      ),
+                    ),
+                  ),
 
                 const SizedBox(height: 14),
 
@@ -259,11 +283,18 @@ class _InicioTabState extends State<_InicioTab> {
                   children: [
                     const Row(
                       children: [
-                        Icon(Icons.event_available_outlined, color: primaryColor, size: 20),
+                        Icon(
+                          Icons.event_available_outlined,
+                          color: primaryColor,
+                          size: 20,
+                        ),
                         SizedBox(width: 6),
                         Text(
                           'Próxima Cita',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ],
                     ),
@@ -316,7 +347,6 @@ class _InicioTabState extends State<_InicioTab> {
                   )
                 else
                   TarjetaClinica(
-                   
                     child: Column(
                       children: [
                         Row(
@@ -361,7 +391,9 @@ class _InicioTabState extends State<_InicioTab> {
                                   Row(
                                     children: [
                                       EstadoBadge(
-                                        texto: _citas.first['mascota'] ?? 'Mascota',
+                                        texto:
+                                            _citas.first['mascota'] ??
+                                            'Mascota',
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
@@ -375,7 +407,8 @@ class _InicioTabState extends State<_InicioTab> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    _citas.first['servicio'] ?? 'Consulta General',
+                                    _citas.first['servicio'] ??
+                                        'Consulta General',
                                     style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
@@ -395,19 +428,29 @@ class _InicioTabState extends State<_InicioTab> {
                         ),
                         const SizedBox(height: 12),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF5F8F7),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Row(
                             children: [
-                              Icon(Icons.location_on_outlined, size: 16, color: primaryColor),
+                              Icon(
+                                Icons.location_on_outlined,
+                                size: 16,
+                                color: primaryColor,
+                              ),
                               SizedBox(width: 6),
                               Expanded(
                                 child: Text(
                                   'Av. Bonampak 1420 • Sede Central',
-                                  style: TextStyle(fontSize: 12, color: Colors.black87),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.black87,
+                                  ),
                                 ),
                               ),
                               Text(
@@ -443,19 +486,25 @@ class _InicioTabState extends State<_InicioTab> {
                             },
                             itemBuilder: (context, index) {
                               final tip = TipsManager.catalogoTips[index];
-                              final guardado = favoritos.any((t) => t.id == tip.id);
+                              final guardado = favoritos.any(
+                                (t) => t.id == tip.id,
+                              );
 
                               return Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
                                 child: TarjetaClinica(
                                   padding: EdgeInsets.zero,
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       ClipRRect(
-                                        borderRadius: const BorderRadius.vertical(
-                                          top: Radius.circular(20),
-                                        ),
+                                        borderRadius:
+                                            const BorderRadius.vertical(
+                                              top: Radius.circular(20),
+                                            ),
                                         child: SizedBox(
                                           height: 145,
                                           width: double.infinity,
@@ -465,16 +514,23 @@ class _InicioTabState extends State<_InicioTab> {
                                               Image.network(
                                                 tip.imagenUrl,
                                                 fit: BoxFit.cover,
-                                                errorBuilder: (_, __, ___) => Container(
-                                                  color: const Color(0xFF0B6E5C),
-                                                ),
+                                                errorBuilder: (_, __, ___) =>
+                                                    Container(
+                                                      color: const Color(
+                                                        0xFF0B6E5C,
+                                                      ),
+                                                    ),
                                               ),
                                               Container(
                                                 decoration: BoxDecoration(
                                                   gradient: LinearGradient(
                                                     colors: [
-                                                      const Color(0xFF0B6E5C).withValues(alpha: 0.92),
-                                                      const Color(0xFF0B6E5C).withValues(alpha: 0.55),
+                                                      const Color(
+                                                        0xFF0B6E5C,
+                                                      ).withValues(alpha: 0.92),
+                                                      const Color(
+                                                        0xFF0B6E5C,
+                                                      ).withValues(alpha: 0.55),
                                                     ],
                                                     begin: Alignment.bottomLeft,
                                                     end: Alignment.topRight,
@@ -482,36 +538,50 @@ class _InicioTabState extends State<_InicioTab> {
                                                 ),
                                               ),
                                               Padding(
-                                                padding: const EdgeInsets.all(14),
+                                                padding: const EdgeInsets.all(
+                                                  14,
+                                                ),
                                                 child: Column(
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                  mainAxisAlignment: MainAxisAlignment.end,
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.end,
                                                   children: [
                                                     Row(
                                                       children: [
                                                         Container(
-                                                          padding: const EdgeInsets.symmetric(
-                                                            horizontal: 10,
-                                                            vertical: 4,
-                                                          ),
+                                                          padding:
+                                                              const EdgeInsets.symmetric(
+                                                                horizontal: 10,
+                                                                vertical: 4,
+                                                              ),
                                                           decoration: BoxDecoration(
-                                                            color: Colors.white24,
-                                                            borderRadius: BorderRadius.circular(20),
+                                                            color:
+                                                                Colors.white24,
+                                                            borderRadius:
+                                                                BorderRadius.circular(
+                                                                  20,
+                                                                ),
                                                           ),
                                                           child: Text(
                                                             tip.etiqueta,
-                                                            style: const TextStyle(
-                                                              color: Colors.white,
-                                                              fontSize: 10,
-                                                              fontWeight: FontWeight.bold,
-                                                            ),
+                                                            style:
+                                                                const TextStyle(
+                                                                  color: Colors
+                                                                      .white,
+                                                                  fontSize: 10,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .bold,
+                                                                ),
                                                           ),
                                                         ),
                                                         const SizedBox(width: 8),
                                                         const Text(
                                                           'Paw Portal Wellness',
                                                           style: TextStyle(
-                                                            color: Colors.white70,
+                                                            color:
+                                                                Colors.white70,
                                                             fontSize: 12,
                                                           ),
                                                         ),
@@ -521,11 +591,13 @@ class _InicioTabState extends State<_InicioTab> {
                                                     Text(
                                                       tip.titulo,
                                                       maxLines: 2,
-                                                      overflow: TextOverflow.ellipsis,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
                                                       style: const TextStyle(
                                                         color: Colors.white,
                                                         fontSize: 16,
-                                                        fontWeight: FontWeight.bold,
+                                                        fontWeight:
+                                                            FontWeight.bold,
                                                       ),
                                                     ),
                                                   ],
@@ -537,10 +609,17 @@ class _InicioTabState extends State<_InicioTab> {
                                       ),
                                       Expanded(
                                         child: Padding(
-                                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                                          padding: const EdgeInsets.fromLTRB(
+                                            14,
+                                            12,
+                                            14,
+                                            8,
+                                          ),
                                           child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
                                             children: [
                                               Text(
                                                 tip.descripcion,
@@ -553,12 +632,15 @@ class _InicioTabState extends State<_InicioTab> {
                                                 ),
                                               ),
                                               Row(
-                                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment
+                                                        .spaceBetween,
                                                 children: [
                                                   Expanded(
                                                     child: Text(
                                                       tip.autor,
-                                                      overflow: TextOverflow.ellipsis,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
                                                       style: const TextStyle(
                                                         fontSize: 11,
                                                         color: Colors.black54,
@@ -567,7 +649,9 @@ class _InicioTabState extends State<_InicioTab> {
                                                   ),
                                                   TextButton.icon(
                                                     onPressed: () {
-                                                      TipsManager.alternarFavorito(tip);
+                                                      TipsManager.alternarFavorito(
+                                                        tip,
+                                                      );
                                                       _mostrarAviso(
                                                         guardado
                                                             ? 'Tip eliminado de favoritos'
@@ -576,15 +660,20 @@ class _InicioTabState extends State<_InicioTab> {
                                                     },
                                                     icon: Icon(
                                                       guardado
-                                                          ? Icons.bookmark_rounded
-                                                          : Icons.bookmark_border_rounded,
+                                                          ? Icons
+                                                                .bookmark_rounded
+                                                          : Icons
+                                                                .bookmark_border_rounded,
                                                       size: 18,
                                                       color: primaryColor,
                                                     ),
                                                     label: Text(
-                                                      guardado ? 'Guardado' : 'Guardar tip',
+                                                      guardado
+                                                          ? 'Guardado'
+                                                          : 'Guardar tip',
                                                       style: const TextStyle(
-                                                        fontWeight: FontWeight.bold,
+                                                        fontWeight:
+                                                            FontWeight.bold,
                                                       ),
                                                     ),
                                                   ),
@@ -612,7 +701,9 @@ class _InicioTabState extends State<_InicioTab> {
                               width: _tipActual == i ? 18 : 7,
                               height: 7,
                               decoration: BoxDecoration(
-                                color: _tipActual == i ? primaryColor : Colors.black26,
+                                color: _tipActual == i
+                                    ? primaryColor
+                                    : Colors.black26,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                             ),
