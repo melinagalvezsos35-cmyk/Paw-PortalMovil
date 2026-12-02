@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -194,9 +195,23 @@ class _LoginScreenState extends State<LoginScreen> {
                           labelText: 'Correo electrónico *',
                           prefixIcon: Icon(Icons.email_outlined),
                         ),
-                        validator: (v) => (v == null || !v.contains('@'))
-                            ? 'Ingresa un correo válido'
-                            : null,
+                        validator: (v) {
+                          final correo = v?.trim() ?? '';
+
+                          final expresion = RegExp(
+                            r'^[A-Za-z0-9.!#$%&*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$',
+                          );
+
+                          if (correo.isEmpty) {
+                            return 'Ingresa tu correo electrónico';
+                          }
+
+                          if (!expresion.hasMatch(correo)) {
+                            return 'Ingresa un correo electrónico válido';
+                          }
+
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
@@ -204,15 +219,21 @@ class _LoginScreenState extends State<LoginScreen> {
                         keyboardType: TextInputType.phone,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(10),
                         ],
                         decoration: const InputDecoration(
                           labelText: 'Número de teléfono *',
                           hintText: 'Ej. 9981234567',
                           prefixIcon: Icon(Icons.phone_outlined),
                         ),
-                        validator: (v) => (v == null || v.trim().length < 8)
-                            ? 'Ingresa un teléfono válido (mín. 8 dígitos)'
-                            : null,
+                        validator: (v) {
+                          if (v == null ||
+                              !RegExp(r'^\d{10}$').hasMatch(v.trim())) {
+                            return 'El teléfono debe tener exactamente 10 dígitos';
+                          }
+
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
@@ -232,9 +253,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         ),
-                        validator: (v) => (v == null || v.length < 4)
-                            ? 'Mínimo 4 caracteres'
-                            : null,
+                        validator: (v) {
+                          if (v == null || v.length < 8) {
+                            return 'La contraseña debe tener mínimo 8 caracteres';
+                          }
+
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 20),
                       SizedBox(
