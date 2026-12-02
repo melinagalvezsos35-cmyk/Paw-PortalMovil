@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import '../utils/sesion_usuario.dart';
 import '../widgets/paw_header.dart';
 import '../widgets/paw_ui.dart';
+import '../models/mascota_model.dart';
 
 class MascotasScreen extends StatefulWidget {
   final ValueChanged<int>? onIrA;
@@ -48,6 +49,324 @@ class _MascotasScreenState extends State<MascotasScreen> {
       }
     } catch (e) {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  // EDITAR MASCOTA
+  void _abrirModalEditarMascota(Map<String, dynamic> mascota) {
+    final formKey = GlobalKey<FormState>();
+
+    final nombreCtrl = TextEditingController(
+      text: mascota['nombre']?.toString() ?? '',
+    );
+
+    final razaCtrl = TextEditingController(
+      text: mascota['raza']?.toString() ?? '',
+    );
+
+    final edadCtrl = TextEditingController(
+      text: mascota['edad']?.toString().replaceAll(' años', '') ?? '',
+    );
+
+    final pesoCtrl = TextEditingController(
+      text: mascota['peso']?.toString().replaceAll(' kg', '') ?? '',
+    );
+
+    final alergiasCtrl = TextEditingController(
+      text: mascota['alergias']?.toString() ?? 'Ninguna conocida',
+    );
+
+    String especie = mascota['especie']?.toString() ?? 'Canino';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Editar Mascota',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 14),
+
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(
+                        value: 'Canino',
+                        label: Text('Perro'),
+                        icon: Icon(Icons.pets),
+                      ),
+                      ButtonSegment(
+                        value: 'Felino',
+                        label: Text('Gato'),
+                        icon: Icon(Icons.cruelty_free),
+                      ),
+                    ],
+                    selected: {especie},
+                    onSelectionChanged: (v) {
+                      setModalState(() => especie = v.first);
+                    },
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  TextFormField(
+                    controller: nombreCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Nombre de tu peludo *',
+                      prefixIcon: Icon(Icons.badge_outlined),
+                    ),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty)
+                            ? 'Ingresa el nombre'
+                            : null,
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  TextFormField(
+                    controller: razaCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Raza *',
+                      prefixIcon: Icon(Icons.pets_outlined),
+                    ),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty)
+                            ? 'Ingresa la raza'
+                            : null,
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: edadCtrl,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(2),
+                          ],
+                          decoration: const InputDecoration(
+                            labelText: 'Edad (años) *',
+                            hintText: 'Ej. 2',
+                            suffixText: 'años',
+                          ),
+                          validator: (v) {
+                            if (v == null || v.trim().isEmpty) {
+                              return 'Requerida';
+                            }
+                            final n = int.tryParse(v.trim());
+                            if (n == null || n < 0) return 'Inválida';
+                            return null;
+                          },
+                        ),
+                      ),
+
+                      const SizedBox(width: 10),
+
+                      Expanded(
+                        child: TextFormField(
+                          controller: pesoCtrl,
+                          keyboardType:
+                              const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'^\d*\.?\d{0,2}'),
+                            ),
+                          ],
+                          decoration: const InputDecoration(
+                            labelText: 'Peso (kg) *',
+                            hintText: 'Ej. 12.5',
+                            suffixText: 'kg',
+                          ),
+                          validator: (v) {
+                            if (v == null || v.trim().isEmpty) {
+                              return 'Requerido';
+                            }
+                            final p = double.tryParse(v.trim());
+                            if (p == null || p <= 0) return 'Inválido';
+                            return null;
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  TextFormField(
+                    controller: alergiasCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Alergias o alerta médica (opcional)',
+                      hintText: 'Ej. Ninguna conocida',
+                      prefixIcon: Icon(Icons.health_and_safety_outlined),
+                    ),
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  SizedBox(
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        if (!formKey.currentState!.validate()) return;
+
+                        if (SesionUsuario.id == null) return;
+
+                        final idMascota = int.tryParse(
+                          mascota['id'].toString(),
+                        );
+
+                        if (idMascota == null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'No se encontró el ID de la mascota',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+
+                        final mascotaActualizada = MascotaModel(
+                          id: idMascota,
+                          idUsuario: SesionUsuario.id!,
+                          nombre: nombreCtrl.text.trim(),
+                          especie: especie,
+                          raza: razaCtrl.text.trim(),
+                          edad: '${edadCtrl.text.trim()} años',
+                          peso: '${pesoCtrl.text.trim()} kg',
+                          alergias: alergiasCtrl.text.trim().isEmpty
+                              ? 'Ninguna conocida'
+                              : alergiasCtrl.text.trim(),
+                        );
+
+                        final ok = await ApiService.actualizarMascota(
+                          idMascota,
+                          mascotaActualizada,
+                        );
+
+                        if (!ctx.mounted) return;
+
+                        Navigator.pop(ctx);
+
+                        if (ok) {
+                          await _cargarMascotas();
+
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Mascota actualizada correctamente',
+                                ),
+                                backgroundColor: Color(0xFF0B6E5C),
+                              ),
+                            );
+                          }
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'No se pudo actualizar la mascota',
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                      child: const Text(
+                        'Guardar Cambios',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ELIMINAR MASCOTA
+  Future<void> _eliminarMascota(Map<String, dynamic> mascota) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Eliminar mascota'),
+        content: Text(
+          '¿Estás segura de que deseas eliminar a ${mascota['nombre']}?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar != true) return;
+
+    final idMascota = int.tryParse(mascota['id'].toString());
+
+    if (idMascota == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se encontró el ID de la mascota'),
+        ),
+      );
+      return;
+    }
+
+    final ok = await ApiService.eliminarMascota(idMascota);
+
+    if (!mounted) return;
+
+    if (ok) {
+      await _cargarMascotas();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Mascota eliminada correctamente'),
+          backgroundColor: Color(0xFF0B6E5C),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo eliminar la mascota'),
+        ),
+      );
     }
   }
 
@@ -101,7 +420,8 @@ class _MascotasScreenState extends State<MascotasScreen> {
                       ),
                     ],
                     selected: {especie},
-                    onSelectionChanged: (v) => setModalState(() => especie = v.first),
+                    onSelectionChanged: (v) =>
+                        setModalState(() => especie = v.first),
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
@@ -111,7 +431,9 @@ class _MascotasScreenState extends State<MascotasScreen> {
                       prefixIcon: Icon(Icons.badge_outlined),
                     ),
                     validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Ingresa el nombre' : null,
+                        (v == null || v.trim().isEmpty)
+                            ? 'Ingresa el nombre'
+                            : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -122,7 +444,9 @@ class _MascotasScreenState extends State<MascotasScreen> {
                       prefixIcon: Icon(Icons.pets_outlined),
                     ),
                     validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Ingresa la raza' : null,
+                        (v == null || v.trim().isEmpty)
+                            ? 'Ingresa la raza'
+                            : null,
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -141,7 +465,9 @@ class _MascotasScreenState extends State<MascotasScreen> {
                             suffixText: 'años',
                           ),
                           validator: (v) {
-                            if (v == null || v.trim().isEmpty) return 'Requerida';
+                            if (v == null || v.trim().isEmpty) {
+                              return 'Requerida';
+                            }
                             final n = int.tryParse(v.trim());
                             if (n == null || n < 0) return 'Inválida';
                             return null;
@@ -152,9 +478,14 @@ class _MascotasScreenState extends State<MascotasScreen> {
                       Expanded(
                         child: TextFormField(
                           controller: pesoCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          keyboardType:
+                              const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           inputFormatters: [
-                            FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'^\d*\.?\d{0,2}'),
+                            ),
                           ],
                           decoration: const InputDecoration(
                             labelText: 'Peso (kg) *',
@@ -162,7 +493,9 @@ class _MascotasScreenState extends State<MascotasScreen> {
                             suffixText: 'kg',
                           ),
                           validator: (v) {
-                            if (v == null || v.trim().isEmpty) return 'Requerido';
+                            if (v == null || v.trim().isEmpty) {
+                              return 'Requerido';
+                            }
                             final p = double.tryParse(v.trim());
                             if (p == null || p <= 0) return 'Inválido';
                             return null;
@@ -185,7 +518,8 @@ class _MascotasScreenState extends State<MascotasScreen> {
                     height: 48,
                     child: ElevatedButton(
                       onPressed: () async {
-                        if (!formKey.currentState!.validate() || SesionUsuario.id == null) {
+                        if (!formKey.currentState!.validate() ||
+                            SesionUsuario.id == null) {
                           return;
                         }
                         final ok = await ApiService.registrarMascota(
@@ -533,6 +867,36 @@ class _MascotasScreenState extends State<MascotasScreen> {
                                   ],
                                 ),
                               ),
+
+                              // BOTONES PARA EDITAR Y ELIMINAR
+                              const SizedBox(height: 14),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: () => _abrirModalEditarMascota(
+                                        Map<String, dynamic>.from(actual),
+                                      ),
+                                      icon: const Icon(Icons.edit_outlined),
+                                      label: const Text('Editar'),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: () => _eliminarMascota(
+                                        Map<String, dynamic>.from(actual),
+                                      ),
+                                      icon: const Icon(Icons.delete_outline),
+                                      label: const Text('Eliminar'),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: Colors.red,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+
                               const SizedBox(height: 14),
                               Container(
                                 padding: const EdgeInsets.all(4),
