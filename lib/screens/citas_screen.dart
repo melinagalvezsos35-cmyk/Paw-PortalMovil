@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
 import '../services/api_service.dart';
 import '../utils/sesion_usuario.dart';
 import '../widgets/paw_header.dart';
@@ -32,9 +34,11 @@ class _CitasScreenState extends State<CitasScreen> {
           : [];
 
       final filtradas = todasCitas
-          .where((c) =>
-              (c['responsable'] ?? '').toString().toLowerCase() ==
-              (SesionUsuario.nombre ?? '').toLowerCase())
+          .where(
+            (c) =>
+                (c['responsable'] ?? '').toString().toLowerCase() ==
+                (SesionUsuario.nombre ?? '').toLowerCase(),
+          )
           .toList();
 
       if (mounted) {
@@ -49,6 +53,12 @@ class _CitasScreenState extends State<CitasScreen> {
     }
   }
 
+  String _formatearHora12(int hora12, int minutos, String periodo) {
+    final h = hora12.toString().padLeft(2, '0');
+    final m = minutos.toString().padLeft(2, '0');
+    return '$h:$m $periodo';
+  }
+
   void _abrirModalAgendarCita() {
     final formKey = GlobalKey<FormState>();
     final mascotaCtrl = TextEditingController(
@@ -56,8 +66,275 @@ class _CitasScreenState extends State<CitasScreen> {
     );
     final telefonoCtrl = TextEditingController();
     final fechaCtrl = TextEditingController(text: '2026-12-05');
-    final horaCtrl = TextEditingController(text: '10:30');
+    int horaSeleccionada = 9;
+    int minutoSeleccionado = 30;
+    String periodo = 'AM';
+    final horaCtrl = TextEditingController(
+      text: _formatearHora12(horaSeleccionada, minutoSeleccionado, periodo),
+    );
     String servicioSeleccionado = 'Consulta General y Revisión';
+
+    Future<void> seleccionarFecha(BuildContext ctx) async {
+      final inicial =
+          DateTime.tryParse(fechaCtrl.text) ?? DateTime(2026, 12, 5);
+      final elegida = await showDatePicker(
+        context: ctx,
+        initialDate: inicial,
+        firstDate: DateTime(2026, 1, 1),
+        lastDate: DateTime(2030, 12, 31),
+        helpText: 'Selecciona la fecha de la cita',
+        cancelText: 'Cancelar',
+        confirmText: 'Aceptar',
+      );
+      if (elegida != null) {
+        final y = elegida.year.toString().padLeft(4, '0');
+        final m = elegida.month.toString().padLeft(2, '0');
+        final d = elegida.day.toString().padLeft(2, '0');
+        fechaCtrl.text = '$y-$m-$d';
+      }
+    }
+
+    Future<void> seleccionarHoraMinimalista(
+      BuildContext ctx,
+      StateSetter setModalState,
+    ) async {
+      int tempHora = horaSeleccionada;
+      int tempMinuto = minutoSeleccionado;
+      String tempPeriodo = periodo;
+
+      void subirHora(StateSetter setDialogState) {
+        setDialogState(() {
+          tempHora = tempHora >= 12 ? 1 : tempHora + 1;
+        });
+      }
+
+      void bajarHora(StateSetter setDialogState) {
+        setDialogState(() {
+          tempHora = tempHora <= 1 ? 12 : tempHora - 1;
+        });
+      }
+
+      void subirMinuto(StateSetter setDialogState) {
+        setDialogState(() {
+          tempMinuto = tempMinuto >= 55 ? 0 : tempMinuto + 5;
+        });
+      }
+
+      void bajarMinuto(StateSetter setDialogState) {
+        setDialogState(() {
+          tempMinuto = tempMinuto <= 0 ? 55 : tempMinuto - 5;
+        });
+      }
+
+      final resultado = await showDialog<Map<String, Object>>(
+        context: ctx,
+        builder: (dialogCtx) {
+          const primaryColor = Color(0xFF0B6E5C);
+          const surfaceSuave = Color(0xFFF4F7F6);
+          return StatefulBuilder(
+            builder: (dialogCtx, setDialogState) {
+              return AlertDialog(
+                backgroundColor: Colors.white,
+                surfaceTintColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
+                contentPadding: const EdgeInsets.fromLTRB(22, 8, 22, 12),
+                actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                title: const Text(
+                  'Hora de la cita',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Column(
+                          children: [
+                            IconButton(
+                              onPressed: () => subirHora(setDialogState),
+                              icon: const Icon(
+                                Icons.keyboard_arrow_up_rounded,
+                                size: 28,
+                              ),
+                              color: primaryColor,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            Container(
+                              width: 68,
+                              height: 60,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: surfaceSuave,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: primaryColor.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: Text(
+                                tempHora.toString().padLeft(2, '0'),
+                                style: const TextStyle(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () => bajarHora(setDialogState),
+                              icon: const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                size: 28,
+                              ),
+                              color: primaryColor,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            const Text(
+                              'Hora',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.black45,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 20,
+                          ),
+                          child: Text(
+                            ':',
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                        ),
+                        Column(
+                          children: [
+                            IconButton(
+                              onPressed: () => subirMinuto(setDialogState),
+                              icon: const Icon(
+                                Icons.keyboard_arrow_up_rounded,
+                                size: 28,
+                              ),
+                              color: primaryColor,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            Container(
+                              width: 68,
+                              height: 60,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: surfaceSuave,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: primaryColor.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: Text(
+                                tempMinuto.toString().padLeft(2, '0'),
+                                style: const TextStyle(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () => bajarMinuto(setDialogState),
+                              icon: const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                size: 28,
+                              ),
+                              color: primaryColor,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            const Text(
+                              'Min',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.black45,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(width: 12),
+                        Column(
+                          children: [
+                            _BotonPeriodoMinimal(
+                              texto: 'AM',
+                              activo: tempPeriodo == 'AM',
+                              onTap: () =>
+                                  setDialogState(() => tempPeriodo = 'AM'),
+                            ),
+                            const SizedBox(height: 8),
+                            _BotonPeriodoMinimal(
+                              texto: 'PM',
+                              activo: tempPeriodo == 'PM',
+                              onTap: () =>
+                                  setDialogState(() => tempPeriodo = 'PM'),
+                            ),
+                            const SizedBox(height: 22),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogCtx),
+                    child: const Text(
+                      'Cancelar',
+                      style: TextStyle(color: Colors.black54),
+                    ),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => Navigator.pop(dialogCtx, {
+                      'hora': tempHora,
+                      'minuto': tempMinuto,
+                      'periodo': tempPeriodo,
+                    }),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryColor,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text('Listo'),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+
+      if (resultado != null) {
+        setModalState(() {
+          horaSeleccionada = resultado['hora'] as int;
+          minutoSeleccionado = resultado['minuto'] as int;
+          periodo = resultado['periodo'] as String;
+          horaCtrl.text = _formatearHora12(
+            horaSeleccionada,
+            minutoSeleccionado,
+            periodo,
+          );
+        });
+      }
+    }
 
     showModalBottomSheet(
       context: context,
@@ -102,7 +379,9 @@ class _CitasScreenState extends State<CitasScreen> {
                               )
                               .toList(),
                           onChanged: (v) {
-                            if (v != null) setModalState(() => mascotaCtrl.text = v);
+                            if (v != null) {
+                              setModalState(() => mascotaCtrl.text = v);
+                            }
                           },
                         )
                       : TextFormField(
@@ -111,8 +390,9 @@ class _CitasScreenState extends State<CitasScreen> {
                             labelText: 'Nombre de la mascota *',
                             prefixIcon: Icon(Icons.pets),
                           ),
-                          validator: (v) =>
-                              (v == null || v.trim().isEmpty) ? 'Ingresa el nombre' : null,
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Ingresa el nombre'
+                              : null,
                         ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
@@ -140,13 +420,16 @@ class _CitasScreenState extends State<CitasScreen> {
                       ),
                     ],
                     onChanged: (v) {
-                      if (v != null) setModalState(() => servicioSeleccionado = v);
+                      if (v != null) {
+                        setModalState(() => servicioSeleccionado = v);
+                      }
                     },
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: telefonoCtrl,
                     keyboardType: TextInputType.phone,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     decoration: const InputDecoration(
                       labelText: 'Teléfono de contacto *',
                       hintText: 'Ej. 9981234567',
@@ -157,26 +440,32 @@ class _CitasScreenState extends State<CitasScreen> {
                         : null,
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: fechaCtrl,
-                          decoration: const InputDecoration(labelText: 'Fecha'),
-                          validator: (v) =>
-                              (v == null || v.isEmpty) ? 'Requerida' : null,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextFormField(
-                          controller: horaCtrl,
-                          decoration: const InputDecoration(labelText: 'Hora'),
-                          validator: (v) =>
-                              (v == null || v.isEmpty) ? 'Requerida' : null,
-                        ),
-                      ),
-                    ],
+                  TextFormField(
+                    controller: fechaCtrl,
+                    readOnly: true,
+                    onTap: () => seleccionarFecha(ctx),
+                    decoration: const InputDecoration(
+                      labelText: 'Fecha *',
+                      prefixIcon: Icon(Icons.calendar_today),
+                      suffixIcon: Icon(Icons.arrow_drop_down),
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Selecciona una fecha'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: horaCtrl,
+                    readOnly: true,
+                    onTap: () => seleccionarHoraMinimalista(ctx, setModalState),
+                    decoration: const InputDecoration(
+                      labelText: 'Hora *',
+                      prefixIcon: Icon(Icons.access_time),
+                      suffixIcon: Icon(Icons.arrow_drop_down),
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Selecciona una hora'
+                        : null,
                   ),
                   const SizedBox(height: 18),
                   SizedBox(
@@ -277,7 +566,10 @@ class _CitasScreenState extends State<CitasScreen> {
                             backgroundColor: Colors.white,
                             foregroundColor: primaryColor,
                           ),
-                          icon: const Icon(Icons.calendar_today_rounded, size: 18),
+                          icon: const Icon(
+                            Icons.calendar_today_rounded,
+                            size: 18,
+                          ),
                           label: const Text(
                             '+ Reservar Nueva Cita',
                             style: TextStyle(fontWeight: FontWeight.bold),
@@ -288,19 +580,23 @@ class _CitasScreenState extends State<CitasScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-
                 SegmentedButton<String>(
                   segments: const [
                     ButtonSegment(value: 'todas', label: Text('Todas')),
-                    ButtonSegment(value: 'confirmada', label: Text('Confirmadas')),
-                    ButtonSegment(value: 'por_confirmar', label: Text('Pendientes')),
+                    ButtonSegment(
+                      value: 'confirmada',
+                      label: Text('Confirmadas'),
+                    ),
+                    ButtonSegment(
+                      value: 'por_confirmar',
+                      label: Text('Pendientes'),
+                    ),
                   ],
                   selected: {_filtroEstado},
                   onSelectionChanged: (nuevo) =>
                       setState(() => _filtroEstado = nuevo.first),
                 ),
                 const SizedBox(height: 16),
-
                 if (citasVisibles.isEmpty)
                   const Padding(
                     padding: EdgeInsets.only(top: 32),
@@ -324,7 +620,9 @@ class _CitasScreenState extends State<CitasScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 EstadoBadge(
-                                  texto: confirmada ? 'Confirmada' : 'Por Confirmar',
+                                  texto: confirmada
+                                      ? 'Confirmada'
+                                      : 'Por Confirmar',
                                   fondo: confirmada
                                       ? const Color(0xFFDFF5EF)
                                       : const Color(0xFFFEF3C7),
@@ -382,6 +680,44 @@ class _CitasScreenState extends State<CitasScreen> {
                   }),
               ],
             ),
+    );
+  }
+}
+
+class _BotonPeriodoMinimal extends StatelessWidget {
+  final String texto;
+  final bool activo;
+  final VoidCallback onTap;
+
+  const _BotonPeriodoMinimal({
+    required this.texto,
+    required this.activo,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const primaryColor = Color(0xFF0B6E5C);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: 48,
+        height: 36,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: activo ? primaryColor : const Color(0xFFF4F7F6),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          texto,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: activo ? Colors.white : Colors.black54,
+          ),
+        ),
+      ),
     );
   }
 }

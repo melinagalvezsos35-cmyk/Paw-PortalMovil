@@ -73,6 +73,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    const primaryColor = Color(0xFF0B6E5C);
+
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -109,7 +111,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-
                   TarjetaClinica(
                     padding: const EdgeInsets.all(20),
                     child: Form(
@@ -162,6 +163,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             height: 50,
                             child: ElevatedButton(
                               onPressed: _cargando ? null : _enviar,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: primaryColor,
+                                foregroundColor: Colors.white,
+                              ),
                               child: _cargando
                                   ? const CircularProgressIndicator(color: Colors.white)
                                   : Text(
@@ -175,7 +180,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-
                   TarjetaClinica(
                     color: const Color(0xFFE0F2FE),
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -197,8 +201,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: () => setState(() => _esRegistro = !_esRegistro),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF0369A1),
+                          foregroundColor: Colors.white,
                         ),
-                        child: Text(_esRegistro ? 'Entrar' : 'Registrar'),
+                        child: Text(
+                          _esRegistro ? 'Entrar' : 'Registrar',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ),
                   ),

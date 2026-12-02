@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/api_service.dart';
 import '../utils/sesion_usuario.dart';
 import '../widgets/paw_header.dart';
@@ -128,24 +129,43 @@ class _MascotasScreenState extends State<MascotasScreen> {
                       Expanded(
                         child: TextFormField(
                           controller: edadCtrl,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(2),
+                          ],
                           decoration: const InputDecoration(
-                            labelText: 'Edad *',
-                            hintText: 'Ej. 2 años',
+                            labelText: 'Edad (años) *',
+                            hintText: 'Ej. 2',
+                            suffixText: 'años',
                           ),
-                          validator: (v) =>
-                              (v == null || v.trim().isEmpty) ? 'Requerida' : null,
+                          validator: (v) {
+                            if (v == null || v.trim().isEmpty) return 'Requerida';
+                            final n = int.tryParse(v.trim());
+                            if (n == null || n < 0) return 'Inválida';
+                            return null;
+                          },
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: TextFormField(
                           controller: pesoCtrl,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                          ],
                           decoration: const InputDecoration(
-                            labelText: 'Peso *',
-                            hintText: 'Ej. 12.5 kg',
+                            labelText: 'Peso (kg) *',
+                            hintText: 'Ej. 12.5',
+                            suffixText: 'kg',
                           ),
-                          validator: (v) =>
-                              (v == null || v.trim().isEmpty) ? 'Requerido' : null,
+                          validator: (v) {
+                            if (v == null || v.trim().isEmpty) return 'Requerido';
+                            final p = double.tryParse(v.trim());
+                            if (p == null || p <= 0) return 'Inválido';
+                            return null;
+                          },
                         ),
                       ),
                     ],
@@ -172,8 +192,8 @@ class _MascotasScreenState extends State<MascotasScreen> {
                           nombre: nombreCtrl.text.trim(),
                           especie: especie,
                           raza: razaCtrl.text.trim(),
-                          edad: edadCtrl.text.trim(),
-                          peso: pesoCtrl.text.trim(),
+                          edad: '${edadCtrl.text.trim()} años',
+                          peso: '${pesoCtrl.text.trim()} kg',
                           alergias: alergiasCtrl.text.trim(),
                         );
                         if (!ctx.mounted) return;
@@ -687,7 +707,8 @@ class _MascotasScreenState extends State<MascotasScreen> {
                 ),
     );
   }
-List _obtenerPlanInmunizacion() {
+
+  List _obtenerPlanInmunizacion() {
     return const [
       {
         'nombre': 'Polivalente Séxtuple (DHPPi+L)',
