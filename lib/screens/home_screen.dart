@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../utils/sesion_usuario.dart';
+import '../utils/tips_favoritos.dart';
 import '../widgets/paw_header.dart';
 import '../widgets/paw_ui.dart';
 import 'citas_screen.dart';
@@ -22,7 +24,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final pantallas = [
       _InicioTab(onIrA: (i) => setState(() => _indiceActual = i)),
       const CitasScreen(),
-      const MascotasScreen(),
+      MascotasScreen(onIrA: (i) => setState(() => _indiceActual = i)),
       const PerfilScreen(),
     ];
 
@@ -73,10 +75,35 @@ class _InicioTabState extends State<_InicioTab> {
   List _citas = [];
   bool _cargando = true;
 
+  final PageController _tipController = PageController();
+  int _tipActual = 0;
+  Timer? _timerCarrusel;
+
   @override
   void initState() {
     super.initState();
     _cargarDashboard();
+    _iniciarCarrusel();
+  }
+
+  void _iniciarCarrusel() {
+    _timerCarrusel = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (_tipController.hasClients) {
+        final siguiente = (_tipActual + 1) % TipsManager.catalogoTips.length;
+        _tipController.animateToPage(
+          siguiente,
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timerCarrusel?.cancel();
+    _tipController.dispose();
+    super.dispose();
   }
 
   Future<void> _cargarDashboard() async {
@@ -523,89 +550,178 @@ class _InicioTabState extends State<_InicioTab> {
 
                 const SizedBox(height: 18),
 
-                TarjetaClinica(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [Color(0xFF0B6E5C), Color(0xFF149980)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
+                // Carrusel móvil de Consejos Wellness
+                ValueListenableBuilder<List<TipWellness>>(
+                  valueListenable: TipsManager.favoritos,
+                  builder: (context, favoritos, _) {
+                    return Column(
+                      children: [
+                        SizedBox(
+                          height: 255,
+                          child: PageView.builder(
+                            controller: _tipController,
+                            itemCount: TipsManager.catalogoTips.length,
+                            onPageChanged: (index) {
+                              setState(() => _tipActual = index);
+                            },
+                            itemBuilder: (context, index) {
+                              final tip = TipsManager.catalogoTips[index];
+                              final guardado = favoritos.any((t) => t.id == tip.id);
+
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 2),
+                                child: TarjetaClinica(
+                                  padding: EdgeInsets.zero,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.all(14),
+                                        decoration: const BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: [Color(0xFF0B6E5C), Color(0xFF149980)],
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                          ),
+                                          borderRadius: BorderRadius.vertical(
+                                            top: Radius.circular(20),
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 4,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.white24,
+                                                    borderRadius: BorderRadius.circular(20),
+                                                  ),
+                                                  child: Text(
+                                                    tip.etiqueta,
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 10,
+                                                      fontWeight: FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                const Text(
+                                                  'Paw Portal Wellness',
+                                                  style: TextStyle(
+                                                    color: Colors.white70,
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              tip.titulo,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Padding(
+                                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Text(
+                                                tip.descripcion,
+                                                maxLines: 3,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 12.5,
+                                                  color: Colors.black87,
+                                                  height: 1.35,
+                                                ),
+                                              ),
+                                              Row(
+                                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                children: [
+                                                  Expanded(
+                                                    child: Text(
+                                                      tip.autor,
+                                                      overflow: TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        fontSize: 11,
+                                                        color: Colors.black54,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  TextButton.icon(
+                                                    onPressed: () {
+                                                      TipsManager.alternarFavorito(tip);
+                                                      _mostrarAviso(
+                                                        guardado
+                                                            ? 'Tip eliminado de favoritos'
+                                                            : 'Tip guardado en tu Perfil',
+                                                      );
+                                                    },
+                                                    icon: Icon(
+                                                      guardado
+                                                          ? Icons.bookmark_rounded
+                                                          : Icons.bookmark_border_rounded,
+                                                      size: 18,
+                                                      color: primaryColor,
+                                                    ),
+                                                    label: Text(
+                                                      guardado ? 'Guardado' : 'Guardar tip',
+                                                      style: const TextStyle(
+                                                        fontWeight: FontWeight.bold,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
                           ),
-                          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white24,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: const Text(
-                                    'CONSEJO DEL MES',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                const Text(
-                                  'Paw Portal Wellness',
-                                  style: TextStyle(color: Colors.white70, fontSize: 12),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            const Text(
-                              'Cuidado dental: la clave para un aliento sano y longevidad',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 17,
-                                fontWeight: FontWeight.bold,
+                        const SizedBox(height: 8),
+                        // Indicadores de puntos del carrusel
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(
+                            TipsManager.catalogoTips.length,
+                            (i) => AnimatedContainer(
+                              duration: const Duration(milliseconds: 250),
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              width: _tipActual == i ? 18 : 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: _tipActual == i ? primaryColor : Colors.black26,
+                                borderRadius: BorderRadius.circular(10),
                               ),
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'El sarro acumulado puede derivar en problemas renales. Cepillar los dientes de tu mascota 2 veces por semana o usar premios enzimáticos reduce el sarro hasta un 70%.',
-                              style: TextStyle(fontSize: 12.5, color: Colors.black87, height: 1.4),
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text(
-                                  'Por Equipo Médico Paw Portal',
-                                  style: TextStyle(fontSize: 11, color: Colors.black54),
-                                ),
-                                TextButton(
-                                  onPressed: () => _mostrarAviso('Consejo guardado en tus favoritos'),
-                                  child: const Text('Guardar tip →'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),

@@ -6,7 +6,8 @@ import '../widgets/paw_header.dart';
 import '../widgets/paw_ui.dart';
 
 class MascotasScreen extends StatefulWidget {
-  const MascotasScreen({super.key});
+  final ValueChanged<int>? onIrA;
+  const MascotasScreen({super.key, this.onIrA});
 
   @override
   State<MascotasScreen> createState() => _MascotasScreenState();
@@ -588,23 +589,18 @@ class _MascotasScreenState extends State<MascotasScreen> {
                                               style: TextStyle(fontSize: 12, color: Colors.black87),
                                             ),
                                             const SizedBox(height: 8),
-                                            ElevatedButton(
-                                              onPressed: () {
-                                                ScaffoldMessenger.of(context).showSnackBar(
-                                                  const SnackBar(
-                                                    content: Text('Puedes agendar este refuerzo en la sección de "Citas"'),
-                                                    backgroundColor: primaryColor,
-                                                  ),
-                                                );
-                                              },
-                                              style: ElevatedButton.styleFrom(
-                                                backgroundColor: Colors.black,
-                                                foregroundColor: Colors.white,
-                                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                                                minimumSize: const Size(80, 32),
-                                              ),
-                                              child: const Text('Agendar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                                            ),
+                                          ElevatedButton(
+                            onPressed: () {
+                              if (widget.onIrA != null) {
+                                widget.onIrA!(1);
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.black,
+                              foregroundColor: Colors.white,
+                            ),
+                            child: const Text('Agendar'),
+                          ),
                                           ],
                                         ),
                                       ),

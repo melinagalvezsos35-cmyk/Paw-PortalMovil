@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/sesion_usuario.dart';
+import '../utils/tips_favoritos.dart';
 import '../widgets/paw_header.dart';
 import '../widgets/paw_ui.dart';
 import 'login_screen.dart';
@@ -107,6 +108,113 @@ class _PerfilScreenState extends State<PerfilScreen> {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 16),
+
+            // Sección de Tips Favoritos guardados desde Inicio
+            ValueListenableBuilder<List<TipWellness>>(
+              valueListenable: TipsManager.favoritos,
+              builder: (context, favoritos, _) {
+                return TarjetaClinica(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.bookmark_rounded, color: primaryColor, size: 20),
+                              SizedBox(width: 8),
+                              Text(
+                                'Mis Tips Favoritos',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          EstadoBadge(texto: '${favoritos.length}'),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      if (favoritos.isEmpty)
+                        const Text(
+                          'Aún no has guardado consejos. Toca "Guardar tip" en Inicio para verlos aquí.',
+                          style: TextStyle(fontSize: 12.5, color: Colors.black54),
+                        )
+                      else
+                        ...favoritos.map(
+                          (tip) => Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF5F8F7),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          tip.etiqueta,
+                                          style: const TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                            color: primaryColor,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          tip.titulo,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          tip.descripcion,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            color: Colors.black54,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Quitar de favoritos',
+                                    onPressed: () {
+                                      TipsManager.alternarFavorito(tip);
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('Tip eliminado de favoritos'),
+                                          backgroundColor: primaryColor,
+                                        ),
+                                      );
+                                    },
+                                    icon: const Icon(
+                                      Icons.delete_outline,
+                                      color: Colors.redAccent,
+                                      size: 20,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 16),
 

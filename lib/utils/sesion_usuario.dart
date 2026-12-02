@@ -1,3 +1,5 @@
+import 'tips_favoritos.dart';
+
 class SesionUsuario {
   static int? id;
   static String? nombre;
@@ -21,5 +23,6 @@ class SesionUsuario {
     nombre = null;
     email = null;
     rol = null;
+    TipsManager.favoritos.value = [];
   }
 }
