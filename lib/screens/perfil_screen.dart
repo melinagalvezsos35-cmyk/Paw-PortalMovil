@@ -156,6 +156,22 @@ class _PerfilScreenState extends State<PerfilScreen> {
                               ),
                               child: Row(
                                 children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Image.network(
+                                      tip.imagenUrl,
+                                      width: 54,
+                                      height: 54,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Container(
+                                        width: 54,
+                                        height: 54,
+                                        color: const Color(0xFFDFF5EF),
+                                        child: const Icon(Icons.pets, color: primaryColor),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,

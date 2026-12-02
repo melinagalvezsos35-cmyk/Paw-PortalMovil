@@ -15,7 +15,7 @@ class MascotasScreen extends StatefulWidget {
 }
 
 class _MascotasScreenState extends State<MascotasScreen> {
-  List<dynamic> _mascotas = [];
+  var _mascotas = [];
   int _indiceSeleccionado = 0;
   int _subTabSeleccionado = 0;
   bool _isLoading = true;
@@ -52,26 +52,21 @@ class _MascotasScreenState extends State<MascotasScreen> {
     }
   }
 
-  // EDITAR MASCOTA
   void _abrirModalEditarMascota(Map<String, dynamic> mascota) {
     final formKey = GlobalKey<FormState>();
 
     final nombreCtrl = TextEditingController(
       text: mascota['nombre']?.toString() ?? '',
     );
-
     final razaCtrl = TextEditingController(
       text: mascota['raza']?.toString() ?? '',
     );
-
     final edadCtrl = TextEditingController(
       text: mascota['edad']?.toString().replaceAll(' años', '') ?? '',
     );
-
     final pesoCtrl = TextEditingController(
       text: mascota['peso']?.toString().replaceAll(' kg', '') ?? '',
     );
-
     final alergiasCtrl = TextEditingController(
       text: mascota['alergias']?.toString() ?? 'Ninguna conocida',
     );
@@ -105,7 +100,6 @@ class _MascotasScreenState extends State<MascotasScreen> {
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 14),
-
                   SegmentedButton<String>(
                     segments: const [
                       ButtonSegment(
@@ -124,23 +118,18 @@ class _MascotasScreenState extends State<MascotasScreen> {
                       setModalState(() => especie = v.first);
                     },
                   ),
-
                   const SizedBox(height: 14),
-
                   TextFormField(
                     controller: nombreCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Nombre de tu peludo *',
                       prefixIcon: Icon(Icons.badge_outlined),
                     ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty)
-                            ? 'Ingresa el nombre'
-                            : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Ingresa el nombre'
+                        : null,
                   ),
-
                   const SizedBox(height: 12),
-
                   TextFormField(
                     controller: razaCtrl,
                     decoration: const InputDecoration(
@@ -148,13 +137,9 @@ class _MascotasScreenState extends State<MascotasScreen> {
                       prefixIcon: Icon(Icons.pets_outlined),
                     ),
                     validator: (v) =>
-                        (v == null || v.trim().isEmpty)
-                            ? 'Ingresa la raza'
-                            : null,
+                        (v == null || v.trim().isEmpty) ? 'Ingresa la raza' : null,
                   ),
-
                   const SizedBox(height: 12),
-
                   Row(
                     children: [
                       Expanded(
@@ -180,14 +165,11 @@ class _MascotasScreenState extends State<MascotasScreen> {
                           },
                         ),
                       ),
-
                       const SizedBox(width: 10),
-
                       Expanded(
                         child: TextFormField(
                           controller: pesoCtrl,
-                          keyboardType:
-                              const TextInputType.numberWithOptions(
+                          keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
                           inputFormatters: [
@@ -212,9 +194,7 @@ class _MascotasScreenState extends State<MascotasScreen> {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 12),
-
                   TextFormField(
                     controller: alergiasCtrl,
                     decoration: const InputDecoration(
@@ -223,15 +203,12 @@ class _MascotasScreenState extends State<MascotasScreen> {
                       prefixIcon: Icon(Icons.health_and_safety_outlined),
                     ),
                   ),
-
                   const SizedBox(height: 18),
-
                   SizedBox(
                     height: 48,
                     child: ElevatedButton(
                       onPressed: () async {
                         if (!formKey.currentState!.validate()) return;
-
                         if (SesionUsuario.id == null) return;
 
                         final idMascota = int.tryParse(
@@ -268,12 +245,10 @@ class _MascotasScreenState extends State<MascotasScreen> {
                         );
 
                         if (!ctx.mounted) return;
-
                         Navigator.pop(ctx);
 
                         if (ok) {
                           await _cargarMascotas();
-
                           if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
@@ -309,9 +284,8 @@ class _MascotasScreenState extends State<MascotasScreen> {
     );
   }
 
-  // ELIMINAR MASCOTA
   Future<void> _eliminarMascota(Map<String, dynamic> mascota) async {
-    final confirmar = await showDialog<bool>(
+    final confirmar = await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Eliminar mascota'),
@@ -340,6 +314,7 @@ class _MascotasScreenState extends State<MascotasScreen> {
     final idMascota = int.tryParse(mascota['id'].toString());
 
     if (idMascota == null) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('No se encontró el ID de la mascota'),
@@ -354,7 +329,7 @@ class _MascotasScreenState extends State<MascotasScreen> {
 
     if (ok) {
       await _cargarMascotas();
-
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Mascota eliminada correctamente'),
@@ -430,10 +405,9 @@ class _MascotasScreenState extends State<MascotasScreen> {
                       labelText: 'Nombre de tu peludo *',
                       prefixIcon: Icon(Icons.badge_outlined),
                     ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty)
-                            ? 'Ingresa el nombre'
-                            : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Ingresa el nombre'
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -444,9 +418,7 @@ class _MascotasScreenState extends State<MascotasScreen> {
                       prefixIcon: Icon(Icons.pets_outlined),
                     ),
                     validator: (v) =>
-                        (v == null || v.trim().isEmpty)
-                            ? 'Ingresa la raza'
-                            : null,
+                        (v == null || v.trim().isEmpty) ? 'Ingresa la raza' : null,
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -478,8 +450,7 @@ class _MascotasScreenState extends State<MascotasScreen> {
                       Expanded(
                         child: TextFormField(
                           controller: pesoCtrl,
-                          keyboardType:
-                              const TextInputType.numberWithOptions(
+                          keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
                           inputFormatters: [
@@ -583,7 +554,11 @@ class _MascotasScreenState extends State<MascotasScreen> {
           ),
           child: Column(
             children: [
-              Icon(icon, size: 18, color: activo ? primaryColor : Colors.black45),
+              Icon(
+                icon,
+                size: 18,
+                color: activo ? primaryColor : Colors.black45,
+              ),
               const SizedBox(height: 4),
               Text(
                 label,
@@ -603,9 +578,6 @@ class _MascotasScreenState extends State<MascotasScreen> {
   @override
   Widget build(BuildContext context) {
     const primaryColor = Color(0xFF0B6E5C);
-    const orangeColor = Color(0xFFD97706);
-    const orangeFondo = Color(0xFFFFF7ED);
-    const orangeSutil = Color(0xFFFDBA74);
 
     return Scaffold(
       appBar: PawHeader(
@@ -634,12 +606,19 @@ class _MascotasScreenState extends State<MascotasScreen> {
                             color: const Color(0xFFDFF5EF),
                             borderRadius: BorderRadius.circular(24),
                           ),
-                          child: const Icon(Icons.pets, size: 48, color: primaryColor),
+                          child: const Icon(
+                            Icons.pets,
+                            size: 48,
+                            color: primaryColor,
+                          ),
                         ),
                         const SizedBox(height: 16),
                         const Text(
                           'Aún no tienes mascotas registradas',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 6),
@@ -679,25 +658,40 @@ class _MascotasScreenState extends State<MascotasScreen> {
                                         avatar: Icon(
                                           Icons.pets,
                                           size: 16,
-                                          color: activo ? Colors.white : primaryColor,
+                                          color: activo
+                                              ? Colors.white
+                                              : primaryColor,
                                         ),
                                         label: Text(
                                           m['nombre'],
                                           style: TextStyle(
                                             fontWeight: FontWeight.bold,
-                                            color: activo ? Colors.white : const Color(0xFF0F172A),
+                                            color: activo
+                                                ? Colors.white
+                                                : const Color(0xFF0F172A),
                                           ),
                                         ),
                                         selected: activo,
                                         selectedColor: primaryColor,
                                         backgroundColor: Colors.white,
-                                        onSelected: (_) => setState(() => _indiceSeleccionado = index),
+                                        onSelected: (_) => setState(
+                                          () => _indiceSeleccionado = index,
+                                        ),
                                       ),
                                     );
                                   }),
                                   ActionChip(
-                                    avatar: const Icon(Icons.add, size: 16, color: primaryColor),
-                                    label: const Text('+', style: TextStyle(fontWeight: FontWeight.bold)),
+                                    avatar: const Icon(
+                                      Icons.add,
+                                      size: 16,
+                                      color: primaryColor,
+                                    ),
+                                    label: const Text(
+                                      '+',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                                     backgroundColor: Colors.white,
                                     onPressed: _abrirModalNuevaMascota,
                                   ),
@@ -707,7 +701,10 @@ class _MascotasScreenState extends State<MascotasScreen> {
                           ),
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFE0F2FE),
                               borderRadius: BorderRadius.circular(8),
@@ -728,8 +725,13 @@ class _MascotasScreenState extends State<MascotasScreen> {
                       Builder(
                         builder: (context) {
                           final actual = _mascotas[_indiceSeleccionado];
-                          final tieneAlergia = (actual['alergias'] ?? 'Ninguna conocida') != 'Ninguna conocida' &&
-                              (actual['alergias'] ?? '').toString().toLowerCase() != 'ninguna';
+                          final tieneAlergia =
+                              (actual['alergias'] ?? 'Ninguna conocida') !=
+                                      'Ninguna conocida' &&
+                                  (actual['alergias'] ?? '')
+                                          .toString()
+                                          .toLowerCase() !=
+                                      'ninguna';
 
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -744,24 +746,37 @@ class _MascotasScreenState extends State<MascotasScreen> {
                                           height: 64,
                                           decoration: BoxDecoration(
                                             color: const Color(0xFFDFF5EF),
-                                            borderRadius: BorderRadius.circular(16),
+                                            borderRadius: BorderRadius.circular(
+                                              16,
+                                            ),
                                           ),
-                                          child: const Icon(Icons.pets, size: 32, color: primaryColor),
+                                          child: const Icon(
+                                            Icons.pets,
+                                            size: 32,
+                                            color: primaryColor,
+                                          ),
                                         ),
                                         const SizedBox(width: 14),
                                         Expanded(
                                           child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
                                             children: [
                                               Row(
-                                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment
+                                                        .spaceBetween,
                                                 children: [
                                                   Text(
                                                     actual['nombre'],
-                                                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                                                    style: const TextStyle(
+                                                      fontSize: 22,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
                                                   ),
                                                   const EstadoBadge(
-                                                    texto: '• Al día',
+                                                    texto: '• Activo',
                                                     fondo: Color(0xFFDFF5EF),
                                                     textoColor: primaryColor,
                                                   ),
@@ -770,7 +785,10 @@ class _MascotasScreenState extends State<MascotasScreen> {
                                               const SizedBox(height: 4),
                                               Text(
                                                 '${actual['raza']} • ${actual['edad']}',
-                                                style: const TextStyle(color: Colors.black54, fontSize: 13),
+                                                style: const TextStyle(
+                                                  color: Colors.black54,
+                                                  fontSize: 13,
+                                                ),
                                               ),
                                             ],
                                           ),
@@ -785,16 +803,27 @@ class _MascotasScreenState extends State<MascotasScreen> {
                                             padding: const EdgeInsets.all(12),
                                             decoration: BoxDecoration(
                                               color: const Color(0xFFF5F8F7),
-                                              borderRadius: BorderRadius.circular(12),
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
                                             ),
                                             child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
                                               children: [
-                                                const Text('Peso Actual', style: TextStyle(fontSize: 11, color: Colors.black54)),
+                                                const Text(
+                                                  'Peso Actual',
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    color: Colors.black54,
+                                                  ),
+                                                ),
                                                 const SizedBox(height: 2),
                                                 Text(
                                                   actual['peso'],
-                                                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                                                  style: const TextStyle(
+                                                    fontSize: 17,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
                                                 ),
                                               ],
                                             ),
@@ -806,16 +835,28 @@ class _MascotasScreenState extends State<MascotasScreen> {
                                             padding: const EdgeInsets.all(12),
                                             decoration: BoxDecoration(
                                               color: const Color(0xFFF5F8F7),
-                                              borderRadius: BorderRadius.circular(12),
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
                                             ),
                                             child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
                                               children: [
-                                                const Text('Especie', style: TextStyle(fontSize: 11, color: Colors.black54)),
+                                                const Text(
+                                                  'Especie',
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    color: Colors.black54,
+                                                  ),
+                                                ),
                                                 const SizedBox(height: 2),
                                                 Text(
                                                   actual['especie'],
-                                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: primaryColor),
+                                                  style: const TextStyle(
+                                                    fontSize: 16,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: primaryColor,
+                                                  ),
                                                 ),
                                               ],
                                             ),
@@ -828,26 +869,39 @@ class _MascotasScreenState extends State<MascotasScreen> {
                                       width: double.infinity,
                                       padding: const EdgeInsets.all(12),
                                       decoration: BoxDecoration(
-                                        color: tieneAlergia ? const Color(0xFFFEE2E2) : const Color(0xFFEFFAF8),
+                                        color: tieneAlergia
+                                            ? const Color(0xFFFEE2E2)
+                                            : const Color(0xFFEFFAF8),
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Row(
                                         children: [
                                           Icon(
-                                            tieneAlergia ? Icons.warning_amber_rounded : Icons.verified_user_outlined,
-                                            color: tieneAlergia ? const Color(0xFFB91C1C) : primaryColor,
+                                            tieneAlergia
+                                                ? Icons.warning_amber_rounded
+                                                : Icons.verified_user_outlined,
+                                            color: tieneAlergia
+                                                ? const Color(0xFFB91C1C)
+                                                : primaryColor,
                                           ),
                                           const SizedBox(width: 10),
                                           Expanded(
                                             child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
                                               children: [
                                                 Text(
-                                                  tieneAlergia ? 'ALERTA MÉDICA RELEVANTE' : 'ESTADO CLÍNICO',
+                                                  tieneAlergia
+                                                      ? 'ALERTA MÉDICA RELEVANTE'
+                                                      : 'ESTADO CLÍNICO',
                                                   style: TextStyle(
                                                     fontSize: 10,
                                                     fontWeight: FontWeight.bold,
-                                                    color: tieneAlergia ? const Color(0xFFB91C1C) : primaryColor,
+                                                    color: tieneAlergia
+                                                        ? const Color(
+                                                            0xFFB91C1C,
+                                                          )
+                                                        : primaryColor,
                                                   ),
                                                 ),
                                                 Text(
@@ -855,7 +909,13 @@ class _MascotasScreenState extends State<MascotasScreen> {
                                                   style: TextStyle(
                                                     fontSize: 13,
                                                     fontWeight: FontWeight.w600,
-                                                    color: tieneAlergia ? const Color(0xFF7F1D1D) : const Color(0xFF0F172A),
+                                                    color: tieneAlergia
+                                                        ? const Color(
+                                                            0xFF7F1D1D,
+                                                          )
+                                                        : const Color(
+                                                            0xFF0F172A,
+                                                          ),
                                                   ),
                                                 ),
                                               ],
@@ -867,14 +927,13 @@ class _MascotasScreenState extends State<MascotasScreen> {
                                   ],
                                 ),
                               ),
-
-                              // BOTONES PARA EDITAR Y ELIMINAR
                               const SizedBox(height: 14),
                               Row(
                                 children: [
                                   Expanded(
                                     child: OutlinedButton.icon(
-                                      onPressed: () => _abrirModalEditarMascota(
+                                      onPressed: () =>
+                                          _abrirModalEditarMascota(
                                         Map<String, dynamic>.from(actual),
                                       ),
                                       icon: const Icon(Icons.edit_outlined),
@@ -896,7 +955,6 @@ class _MascotasScreenState extends State<MascotasScreen> {
                                   ),
                                 ],
                               ),
-
                               const SizedBox(height: 14),
                               Container(
                                 padding: const EdgeInsets.all(4),
@@ -907,131 +965,122 @@ class _MascotasScreenState extends State<MascotasScreen> {
                                 child: Row(
                                   children: [
                                     _buildSubTabChip(0, Icons.vaccines, 'Vacunas'),
-                                    _buildSubTabChip(1, Icons.medical_services_outlined, 'Visitas'),
-                                    _buildSubTabChip(2, Icons.monitor_weight_outlined, 'Peso'),
-                                    _buildSubTabChip(3, Icons.description_outlined, 'Recetas'),
+                                    _buildSubTabChip(
+                                      1,
+                                      Icons.medical_services_outlined,
+                                      'Visitas',
+                                    ),
+                                    _buildSubTabChip(
+                                      2,
+                                      Icons.monitor_weight_outlined,
+                                      'Peso',
+                                    ),
+                                    _buildSubTabChip(
+                                      3,
+                                      Icons.description_outlined,
+                                      'Recetas',
+                                    ),
                                   ],
                                 ),
                               ),
                               const SizedBox(height: 16),
                               if (_subTabSeleccionado == 0) ...[
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     const Text(
                                       'Plan de Inmunización',
-                                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                                      style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                     const EstadoBadge(
-                                      texto: '3 Aplicadas • 1 Pendiente',
-                                      fondo: Color(0xFFDFF5EF),
-                                      textoColor: primaryColor,
+                                      texto: 'Guía general',
+                                      fondo: Color(0xFFE0F2FE),
+                                      textoColor: Color(0xFF0369A1),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 10),
-                                TarjetaClinica(
-                                  color: orangeFondo,
-                                  child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const CircleAvatar(
-                                        backgroundColor: orangeSutil,
-                                        child: Icon(Icons.notifications_active, color: Colors.white),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            const Text(
-                                              'Próximo Refuerzo: Rabia Anual',
-                                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: orangeColor),
-                                            ),
-                                            const Text(
-                                              'Sugerido antes del 18 de Noviembre, 2026',
-                                              style: TextStyle(fontSize: 12, color: Colors.black87),
-                                            ),
-                                            const SizedBox(height: 8),
-                                          ElevatedButton(
-                            onPressed: () {
-                              if (widget.onIrA != null) {
-                                widget.onIrA!(1);
-                              }
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.black,
-                              foregroundColor: Colors.white,
-                            ),
-                            child: const Text('Agendar'),
-                          ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
+                                const SizedBox(height: 6),
+                                const Text(
+                                  'Información general sobre las vacunas y cuidados preventivos recomendados para tu mascota.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.black54,
                                   ),
                                 ),
                                 const SizedBox(height: 12),
-                                ..._obtenerPlanInmunizacion().map(
-                                  (vacuna) => Padding(
+                                ..._obtenerGuiaInmunizacion().map((item) {
+                                  return Padding(
                                     padding: const EdgeInsets.only(bottom: 10),
                                     child: TarjetaClinica(
                                       child: ListTile(
                                         contentPadding: EdgeInsets.zero,
                                         leading: const CircleAvatar(
                                           backgroundColor: Color(0xFFDFF5EF),
-                                          child: Icon(Icons.check_circle_outline, color: primaryColor),
+                                          child: Icon(
+                                            Icons.vaccines_outlined,
+                                            color: primaryColor,
+                                          ),
                                         ),
                                         title: Text(
-                                          vacuna['nombre']!,
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                          item['nombre']!,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14,
+                                          ),
                                         ),
-                                        subtitle: Text(
-                                          'Lote: ${vacuna['lote']!} • Aplicada: ${vacuna['fecha']!}',
-                                          style: const TextStyle(fontSize: 12),
+                                        subtitle: Padding(
+                                          padding: const EdgeInsets.only(top: 4),
+                                          child: Text(
+                                            item['descripcion']!,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: Colors.black54,
+                                            ),
+                                          ),
                                         ),
-                                        trailing: const EstadoBadge(
-                                          texto: 'Válida',
-                                          fondo: Color(0xFFE0F2FE),
-                                          textoColor: Color(0xFF0369A1),
+                                        trailing: EstadoBadge(
+                                          texto: item['frecuencia']!,
+                                          fondo: const Color(0xFFDFF5EF),
+                                          textoColor: primaryColor,
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ),
+                                  );
+                                }),
                               ] else if (_subTabSeleccionado == 1) ...[
                                 const Text(
-                                  'Salud Preventiva',
-                                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                                  'Revisiones Veterinarias',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                                 const SizedBox(height: 10),
                                 TarjetaClinica(
                                   child: ListTile(
                                     contentPadding: EdgeInsets.zero,
                                     leading: const CircleAvatar(
-                                      backgroundColor: Color(0xFFFEF3C7),
-                                      child: Icon(Icons.medication_liquid_outlined, color: orangeColor),
+                                      backgroundColor: Color(0xFFDFF5EF),
+                                      child: Icon(
+                                        Icons.medical_services_outlined,
+                                        color: primaryColor,
+                                      ),
                                     ),
-                                    title: Text(
-                                      'Antiparasitario de ${actual['nombre']}',
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                    title: const Text(
+                                      'Chequeo General Preventivo',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                      ),
                                     ),
-                                    subtitle: const Text(
-                                      'Vence su dosis trimestral de Nexgard Spectra.\nProtege contra pulgas y parásitos.',
-                                      style: TextStyle(fontSize: 12),
+                                    subtitle: Text(
+                                      'Se recomienda una revisión física cada 6 meses para evaluar el estado general de ${actual['nombre']}.',
+                                      style: const TextStyle(fontSize: 12),
                                     ),
-                                    trailing: const EstadoBadge(
-                                      texto: '28 Octubre',
-                                      fondo: Color(0xFFFFF7ED),
-                                      textoColor: orangeColor,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                TarjetaClinica(
-                                  child: Text(
-                                    'Historial de visitas médicas de ${actual['nombre']} sincronizado con el backend.',
-                                    style: const TextStyle(color: Colors.black54),
                                   ),
                                 ),
                               ] else if (_subTabSeleccionado == 2) ...[
@@ -1040,20 +1089,30 @@ class _MascotasScreenState extends State<MascotasScreen> {
                                     contentPadding: EdgeInsets.zero,
                                     leading: const CircleAvatar(
                                       backgroundColor: Color(0xFFDFF5EF),
-                                      child: Icon(Icons.monitor_weight, color: primaryColor),
+                                      child: Icon(
+                                        Icons.monitor_weight,
+                                        color: primaryColor,
+                                      ),
                                     ),
                                     title: const Text(
-                                      'Último Peso Registrado',
-                                      style: TextStyle(fontWeight: FontWeight.bold),
+                                      'Peso Registrado',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
-                                    subtitle: Text('Peso actual en báscula: ${actual['peso']}'),
-                                    trailing: const Icon(Icons.trending_up, color: primaryColor),
+                                    subtitle: Text(
+                                      'Peso actual registrado en ficha: ${actual['peso']}',
+                                    ),
+                                    trailing: const Icon(
+                                      Icons.monitor_weight_outlined,
+                                      color: primaryColor,
+                                    ),
                                   ),
                                 ),
                               ] else ...[
                                 const TarjetaClinica(
                                   child: Text(
-                                    'No hay recetas médicas activas para esta mascota en este momento.',
+                                    'Aún no hay recetas médicas registradas para esta mascota.',
                                     style: TextStyle(color: Colors.black54),
                                   ),
                                 ),
@@ -1068,22 +1127,25 @@ class _MascotasScreenState extends State<MascotasScreen> {
     );
   }
 
-  List _obtenerPlanInmunizacion() {
+  List _obtenerGuiaInmunizacion() {
     return const [
       {
-        'nombre': 'Polivalente Séxtuple (DHPPi+L)',
-        'lote': 'BTI-9082',
-        'fecha': '12 Mayo 2026',
+        'nombre': 'Vacuna Antirrábica',
+        'descripcion':
+            'Protección indispensable contra el virus de la rabia.',
+        'frecuencia': 'Anual',
       },
       {
-        'nombre': 'Vacuna Giardiavax',
-        'lote': 'ZTS-4410',
-        'fecha': '03 Marzo 2026',
+        'nombre': 'Vacuna Polivalente / Triple',
+        'descripcion':
+            'Refuerzo general contra enfermedades virales comunes.',
+        'frecuencia': 'Anual',
       },
       {
-        'nombre': 'Desparasitación Interna (Simparica Trio)',
-        'lote': '20-40kg',
-        'fecha': '20 Sept 2026',
+        'nombre': 'Desparasitación Interna y Externa',
+        'descripcion':
+            'Control preventivo contra parásitos intestinales, pulgas y garrapatas.',
+        'frecuencia': 'Trimestral',
       },
     ];
   }

@@ -18,15 +18,22 @@ class _CitasScreenState extends State<CitasScreen> {
   List<dynamic> _misMascotas = [];
   String _filtroEstado = 'todas';
   bool _isLoading = true;
+  int _citasSinVer = 0;
 
   @override
   void initState() {
     super.initState();
-    _cargarDatos();
+    _cargarDatos(primeraCarga: true);
   }
 
-  Future<void> _cargarDatos() async {
-    setState(() => _isLoading = true);
+  Future<void> _cargarDatos({
+    bool primeraCarga = false,
+    bool limpiarBadge = false,
+  }) async {
+    setState(() {
+      _isLoading = true;
+      if (limpiarBadge) _citasSinVer = 0;
+    });
     try {
       final todasCitas = await ApiService.obtenerCitas();
       final mascotas = SesionUsuario.id != null
@@ -43,6 +50,11 @@ class _CitasScreenState extends State<CitasScreen> {
 
       if (mounted) {
         setState(() {
+          if (!primeraCarga &&
+              !limpiarBadge &&
+              filtradas.length > _citas.length) {
+            _citasSinVer = filtradas.length - _citas.length;
+          }
           _citas = filtradas;
           _misMascotas = mascotas;
           _isLoading = false;
@@ -126,7 +138,7 @@ class _CitasScreenState extends State<CitasScreen> {
         });
       }
 
-      final resultado = await showDialog<Map<String, Object>>(
+    final resultado = await showDialog(
         context: ctx,
         builder: (dialogCtx) {
           const primaryColor = Color(0xFF0B6E5C);
@@ -484,7 +496,7 @@ class _CitasScreenState extends State<CitasScreen> {
                         if (!ctx.mounted) return;
                         Navigator.pop(ctx);
                         if (ok) {
-                          _cargarDatos();
+                          _cargarDatos(limpiarBadge: true);
                           if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
@@ -523,10 +535,10 @@ class _CitasScreenState extends State<CitasScreen> {
         titulo: 'Mis Citas',
         actions: [
           Badge(
-            label: Text('${_citas.length}'),
-            isLabelVisible: _citas.isNotEmpty,
+            label: Text('$_citasSinVer'),
+            isLabelVisible: _citasSinVer > 0,
             child: IconButton(
-              onPressed: _cargarDatos,
+              onPressed: () => _cargarDatos(limpiarBadge: true),
               icon: const Icon(Icons.refresh, color: Colors.white),
             ),
           ),

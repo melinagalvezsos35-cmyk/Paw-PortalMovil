@@ -6,6 +6,9 @@ class SesionUsuario {
   static String? email;
   static String? rol;
 
+  static String? mascotaCitaPreseleccionada;
+  static String? servicioCitaPreseleccionado;
+
   static void iniciarSesion({
     required int id,
     required String nombre,
@@ -23,6 +26,8 @@ class SesionUsuario {
     nombre = null;
     email = null;
     rol = null;
+    mascotaCitaPreseleccionada = null;
+    servicioCitaPreseleccionado = null;
     TipsManager.favoritos.value = [];
   }
 }

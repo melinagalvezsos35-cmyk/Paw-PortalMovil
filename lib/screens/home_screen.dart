@@ -143,11 +143,7 @@ class _InicioTabState extends State<_InicioTab> {
   @override
   Widget build(BuildContext context) {
     const primaryColor = Color(0xFF0B6E5C);
-    const orangeColor = Color(0xFFD97706);
-    const orangeBg = Color(0xFFFFF7ED);
     final primerNombre = (SesionUsuario.nombre ?? 'Tutor').split(' ').first;
-    final mascotaPrincipal =
-        _mascotas.isNotEmpty ? (_mascotas.first['nombre'] ?? 'Toby') : 'tu peludo';
 
     return Scaffold(
       appBar: PawHeader(
@@ -320,6 +316,7 @@ class _InicioTabState extends State<_InicioTab> {
                   )
                 else
                   TarjetaClinica(
+                   
                     child: Column(
                       children: [
                         Row(
@@ -424,129 +421,9 @@ class _InicioTabState extends State<_InicioTab> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: () => _mostrarAviso('Abriendo mapa hacia Clínica Central'),
-                                icon: const Icon(Icons.near_me_outlined, size: 15),
-                                label: const Text('Llegar', style: TextStyle(fontSize: 11)),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: () => _mostrarAviso('Recordatorio guardado en calendario'),
-                                icon: const Icon(Icons.event_note_outlined, size: 15),
-                                label: const Text('Agendar', style: TextStyle(fontSize: 11)),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: () => widget.onIrA(1),
-                                icon: const Icon(Icons.edit_calendar_outlined, size: 15),
-                                label: const Text('Cambiar', style: TextStyle(fontSize: 11)),
-                              ),
-                            ),
-                          ],
-                        ),
                       ],
                     ),
                   ),
-
-                const SizedBox(height: 18),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Row(
-                      children: [
-                        Icon(Icons.notifications_active_outlined, color: orangeColor, size: 20),
-                        SizedBox(width: 6),
-                        Text(
-                          'Salud Preventiva',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    TextButton(
-                      onPressed: () => widget.onIrA(2),
-                      child: const Text('Ver carnet'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-
-                TarjetaClinica(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const CircleAvatar(
-                            radius: 22,
-                            backgroundColor: Color(0xFFFEF3C7),
-                            child: Icon(Icons.medication_outlined, color: orangeColor),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        'Antiparasitario de $mascotaPrincipal',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 15,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    const EstadoBadge(
-                                      texto: 'Próxima dosis',
-                                      fondo: orangeBg,
-                                      textoColor: orangeColor,
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 4),
-                                const Text(
-                                  'Vence su dosis trimestral preventiva. Protege contra pulgas y parásitos internos.',
-                                  style: TextStyle(fontSize: 12, color: Colors.black54),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () => widget.onIrA(1),
-                              child: const Text('Pedir Cita'),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: () => _mostrarAviso('Solicitud de reposición enviada a farmacia'),
-                              icon: const Icon(Icons.shopping_bag_outlined, size: 16),
-                              label: const Text('Reposición'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
 
                 const SizedBox(height: 18),
 
@@ -557,7 +434,7 @@ class _InicioTabState extends State<_InicioTab> {
                     return Column(
                       children: [
                         SizedBox(
-                          height: 255,
+                          height: 295,
                           child: PageView.builder(
                             controller: _tipController,
                             itemCount: TipsManager.catalogoTips.length,
@@ -575,64 +452,87 @@ class _InicioTabState extends State<_InicioTab> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Container(
-                                        width: double.infinity,
-                                        padding: const EdgeInsets.all(14),
-                                        decoration: const BoxDecoration(
-                                          gradient: LinearGradient(
-                                            colors: [Color(0xFF0B6E5C), Color(0xFF149980)],
-                                            begin: Alignment.topLeft,
-                                            end: Alignment.bottomRight,
-                                          ),
-                                          borderRadius: BorderRadius.vertical(
-                                            top: Radius.circular(20),
-                                          ),
+                                      ClipRRect(
+                                        borderRadius: const BorderRadius.vertical(
+                                          top: Radius.circular(20),
                                         ),
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Container(
-                                                  padding: const EdgeInsets.symmetric(
-                                                    horizontal: 10,
-                                                    vertical: 4,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: Colors.white24,
-                                                    borderRadius: BorderRadius.circular(20),
-                                                  ),
-                                                  child: Text(
-                                                    tip.etiqueta,
-                                                    style: const TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize: 10,
-                                                      fontWeight: FontWeight.bold,
-                                                    ),
-                                                  ),
+                                        child: SizedBox(
+                                          height: 145,
+                                          width: double.infinity,
+                                          child: Stack(
+                                            fit: StackFit.expand,
+                                            children: [
+                                              Image.network(
+                                                tip.imagenUrl,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (_, __, ___) => Container(
+                                                  color: const Color(0xFF0B6E5C),
                                                 ),
-                                                const SizedBox(width: 8),
-                                                const Text(
-                                                  'Paw Portal Wellness',
-                                                  style: TextStyle(
-                                                    color: Colors.white70,
-                                                    fontSize: 12,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 8),
-                                            Text(
-                                              tip.titulo,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.bold,
                                               ),
-                                            ),
-                                          ],
+                                              Container(
+                                                decoration: BoxDecoration(
+                                                  gradient: LinearGradient(
+                                                    colors: [
+                                                      const Color(0xFF0B6E5C).withValues(alpha: 0.92),
+                                                      const Color(0xFF0B6E5C).withValues(alpha: 0.55),
+                                                    ],
+                                                    begin: Alignment.bottomLeft,
+                                                    end: Alignment.topRight,
+                                                  ),
+                                                ),
+                                              ),
+                                              Padding(
+                                                padding: const EdgeInsets.all(14),
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  mainAxisAlignment: MainAxisAlignment.end,
+                                                  children: [
+                                                    Row(
+                                                      children: [
+                                                        Container(
+                                                          padding: const EdgeInsets.symmetric(
+                                                            horizontal: 10,
+                                                            vertical: 4,
+                                                          ),
+                                                          decoration: BoxDecoration(
+                                                            color: Colors.white24,
+                                                            borderRadius: BorderRadius.circular(20),
+                                                          ),
+                                                          child: Text(
+                                                            tip.etiqueta,
+                                                            style: const TextStyle(
+                                                              color: Colors.white,
+                                                              fontSize: 10,
+                                                              fontWeight: FontWeight.bold,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        const SizedBox(width: 8),
+                                                        const Text(
+                                                          'Paw Portal Wellness',
+                                                          style: TextStyle(
+                                                            color: Colors.white70,
+                                                            fontSize: 12,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    const SizedBox(height: 8),
+                                                    Text(
+                                                      tip.titulo,
+                                                      maxLines: 2,
+                                                      overflow: TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 16,
+                                                        fontWeight: FontWeight.bold,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
                                       Expanded(
@@ -702,7 +602,6 @@ class _InicioTabState extends State<_InicioTab> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        // Indicadores de puntos del carrusel
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: List.generate(
