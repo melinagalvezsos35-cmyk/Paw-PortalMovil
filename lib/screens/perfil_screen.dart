@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
 import '../utils/sesion_usuario.dart';
-import '../utils/tips_favoritos.dart';
 import '../widgets/paw_header.dart';
 import '../widgets/paw_ui.dart';
 import 'login_screen.dart';
@@ -13,37 +14,120 @@ class PerfilScreen extends StatefulWidget {
 }
 
 class _PerfilScreenState extends State<PerfilScreen> {
-  bool _recordatoriosActivos = true;
+  void _abrirModalEditarPerfil() {
+    final formKey = GlobalKey<FormState>();
+    final nombreCtrl = TextEditingController(text: SesionUsuario.nombre ?? '');
+    final emailCtrl = TextEditingController(text: SesionUsuario.email ?? '');
+    final telPrincipalCtrl =
+        TextEditingController(text: SesionUsuario.telefono ?? '');
+    final telSecundarioCtrl =
+        TextEditingController(text: SesionUsuario.telefonoSecundario ?? '');
 
-  void _confirmarCerrarSesion() {
-    showDialog(
+    showModalBottomSheet(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Cerrar sesión'),
-        content: const Text('¿Seguro que deseas salir de tu cuenta de tutor?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFB91C1C),
-              foregroundColor: Colors.white,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 20,
+          bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
+        child: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Editar Mis Datos',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: nombreCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Nombre completo *',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Ingresa tu nombre'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Correo electrónico *',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
+                  validator: (v) => (v == null || !v.contains('@'))
+                      ? 'Ingresa un correo válido'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: telPrincipalCtrl,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: 'Teléfono principal *',
+                    hintText: 'Ej. 9981234567',
+                    prefixIcon: Icon(Icons.phone_outlined),
+                  ),
+                  validator: (v) => (v == null || v.trim().length < 8)
+                      ? 'Ingresa un teléfono válido'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: telSecundarioCtrl,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: 'Otro teléfono de contacto (opcional)',
+                    hintText: 'Ej. Familiar o emergencia',
+                    prefixIcon: Icon(Icons.contact_phone_outlined),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      if (!formKey.currentState!.validate()) return;
+                      setState(() {
+                        SesionUsuario.actualizarPerfil(
+                          nombreUsuario: nombreCtrl.text,
+                          emailUsuario: emailCtrl.text,
+                          telefonoUsuario: telPrincipalCtrl.text,
+                          telefonoSecundarioUsuario: telSecundarioCtrl.text,
+                        );
+                      });
+                      Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Datos actualizados correctamente'),
+                          backgroundColor: Color(0xFF0B6E5C),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      'Guardar Cambios',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            onPressed: () {
-              Navigator.pop(ctx);
-              SesionUsuario.cerrarSesion();
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (route) => false,
-              );
-            },
-            child: const Text('Salir'),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -51,267 +135,175 @@ class _PerfilScreenState extends State<PerfilScreen> {
   @override
   Widget build(BuildContext context) {
     const primaryColor = Color(0xFF0B6E5C);
-
-    final nombreRaw = SesionUsuario.nombre ?? '';
-    final correoRaw = SesionUsuario.email ?? '';
-    final rolRaw = SesionUsuario.rol ?? 'cliente';
-
-    final nombreMostrar = nombreRaw.isNotEmpty ? nombreRaw : 'Tutor Paw Portal';
-    final correoMostrar = correoRaw.isNotEmpty ? correoRaw : 'Sin correo registrado';
-    final rolMostrar = rolRaw.isNotEmpty
-        ? rolRaw[0].toUpperCase() + rolRaw.substring(1)
-        : 'Cliente';
+    final nombre = SesionUsuario.nombre ?? 'Usuario';
+    final email = SesionUsuario.email ?? 'correo@ejemplo.com';
+    final telefono = SesionUsuario.telefono ?? '';
+    final telefonoSec = SesionUsuario.telefonoSecundario ?? '';
+    final inicial = nombre.isNotEmpty ? nombre[0].toUpperCase() : 'U';
 
     return Scaffold(
       appBar: const PawHeader(
         subtitulo: 'PAW PORTAL PARENTS',
         titulo: 'Mi Perfil',
       ),
-      body: SingleChildScrollView(
+      body: ListView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            TarjetaClinica(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  CircleAvatar(
-                    radius: 36,
-                    backgroundColor: const Color(0xFFDFF5EF),
-                    child: Text(
-                      nombreMostrar[0].toUpperCase(),
+        children: [
+          TarjetaClinica(
+            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+            child: Column(
+              children: [
+                CircleAvatar(
+                  radius: 38,
+                  backgroundColor: const Color(0xFFDFF5EF),
+                  child: Text(
+                    inicial,
+                    style: const TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.bold,
+                      color: primaryColor,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  nombre,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  email,
+                  style: const TextStyle(fontSize: 14, color: Colors.black54),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.phone_outlined,
+                      size: 15,
+                      color: primaryColor,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      telefono.isNotEmpty
+                          ? telefono
+                          : 'Sin teléfono registrado',
                       style: const TextStyle(
-                        fontSize: 28,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                  ],
+                ),
+                if (telefonoSec.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.contact_phone_outlined,
+                        size: 14,
+                        color: Colors.black45,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Contacto alt: $telefonoSec',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.black54,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 12),
+                const EstadoBadge(
+                  texto: 'Cuenta Cliente • Activa',
+                  fondo: Color(0xFFDFF5EF),
+                  textoColor: primaryColor,
+                  icono: Icons.verified_user,
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _abrirModalEditarPerfil,
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Editar Datos'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: primaryColor,
+                      side: const BorderSide(color: primaryColor),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          TarjetaClinica(
+            child: Column(
+              children: [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.bookmark_outline,
+                    color: primaryColor,
+                  ),
+                  title: const Text(
+                    'Mis Tips Favoritos',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDFF5EF),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text(
+                      '0',
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: primaryColor,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    nombreMostrar,
-                    style: const TextStyle(
-                      fontSize: 20,
+                ),
+                const Divider(),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.logout, color: Colors.red),
+                  title: const Text(
+                    'Cerrar Sesión',
+                    style: TextStyle(
+                      color: Colors.red,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    correoMostrar,
-                    style: const TextStyle(fontSize: 13, color: Colors.black54),
-                  ),
-                  const SizedBox(height: 10),
-                  EstadoBadge(
-                    texto: 'Cuenta $rolMostrar • Activa',
-                    icono: Icons.verified_user,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Sección de Tips Favoritos guardados desde Inicio
-            ValueListenableBuilder<List<TipWellness>>(
-              valueListenable: TipsManager.favoritos,
-              builder: (context, favoritos, _) {
-                return TarjetaClinica(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Row(
-                            children: [
-                              Icon(Icons.bookmark_rounded, color: primaryColor, size: 20),
-                              SizedBox(width: 8),
-                              Text(
-                                'Mis Tips Favoritos',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          EstadoBadge(texto: '${favoritos.length}'),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      if (favoritos.isEmpty)
-                        const Text(
-                          'Aún no has guardado consejos. Toca "Guardar tip" en Inicio para verlos aquí.',
-                          style: TextStyle(fontSize: 12.5, color: Colors.black54),
-                        )
-                      else
-                        ...favoritos.map(
-                          (tip) => Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF5F8F7),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Row(
-                                children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: Image.network(
-                                      tip.imagenUrl,
-                                      width: 54,
-                                      height: 54,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => Container(
-                                        width: 54,
-                                        height: 54,
-                                        color: const Color(0xFFDFF5EF),
-                                        child: const Icon(Icons.pets, color: primaryColor),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          tip.etiqueta,
-                                          style: const TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                            color: primaryColor,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          tip.titulo,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 13,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          tip.descripcion,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 11.5,
-                                            color: Colors.black54,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Quitar de favoritos',
-                                    onPressed: () {
-                                      TipsManager.alternarFavorito(tip);
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text('Tip eliminado de favoritos'),
-                                          backgroundColor: primaryColor,
-                                        ),
-                                      );
-                                    },
-                                    icon: const Icon(
-                                      Icons.delete_outline,
-                                      color: Colors.redAccent,
-                                      size: 20,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 16),
-
-            TarjetaClinica(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    activeThumbColor: primaryColor,
-                    secondary: const CircleAvatar(
-                      backgroundColor: Color(0xFFDFF5EF),
-                      child: Icon(Icons.notifications_active_outlined, color: primaryColor),
-                    ),
-                    title: const Text(
-                      'Recordatorios de vacunas',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                    ),
-                    subtitle: const Text(
-                      'Avisos preventivos y próximas citas',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                    value: _recordatoriosActivos,
-                    onChanged: (val) => setState(() => _recordatoriosActivos = val),
-                  ),
-                  const Divider(height: 1),
-                  const ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: Color(0xFFDFF5EF),
-                      child: Icon(Icons.local_hospital_outlined, color: primaryColor),
-                    ),
-                    title: Text(
-                      'Clínica Veterinaria Paw Portal',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                    ),
-                    subtitle: Text(
-                      'Atención integral, consultas y urgencias',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  const ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: Color(0xFFDFF5EF),
-                      child: Icon(Icons.cloud_done_outlined, color: primaryColor),
-                    ),
-                    title: Text(
-                      'Expediente sincronizado',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                    ),
-                    subtitle: Text(
-                      'Conectado en tiempo real con recepción',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: OutlinedButton.icon(
-                onPressed: _confirmarCerrarSesion,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFB91C1C),
-                  side: const BorderSide(color: Color(0xFFFECACA)),
-                  backgroundColor: const Color(0xFFFEF2F2),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  onTap: () {
+                    SesionUsuario.cerrarSesion();
+                    Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      (_) => false,
+                    );
+                  },
                 ),
-                icon: const Icon(Icons.logout_rounded),
-                label: const Text(
-                  'Cerrar Sesión',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

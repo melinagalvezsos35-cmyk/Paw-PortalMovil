@@ -106,33 +106,28 @@ class ApiService {
     required String mascota,
     required String responsable,
     required String telefono,
+    String? telefonoSecundario,
     required String fecha,
     required String hora,
     required String servicio,
   }) async {
     try {
-      final response = await http
-          .post(
-            Uri.parse('$baseUrl/citas'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({
-              'mascota': mascota,
-              'responsable': responsable,
-              'telefono_principal': telefono,
-              'telefono_secundario': '',
-              'fecha': fecha,
-              'hora': hora,
-              'servicio': servicio,
-              'empleado_asignado': 'Por asignar',
-              'dejo_ine': false,
-              'servicio_pagado': false,
-              'estado': 'por_confirmar',
-            }),
-          )
-          .timeout(_timeout);
-
+      final response = await http.post(
+        Uri.parse('$baseUrl/citas'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'mascota': mascota,
+          'responsable': responsable,
+          'telefono_principal': telefono,
+          'telefono_secundario': telefonoSecundario,
+          'fecha': fecha,
+          'hora': hora,
+          'servicio': servicio,
+          'estado': 'por_confirmar',
+        }),
+      );
       return response.statusCode == 200 || response.statusCode == 201;
-    } catch (_) {
+    } catch (e) {
       return false;
     }
   }

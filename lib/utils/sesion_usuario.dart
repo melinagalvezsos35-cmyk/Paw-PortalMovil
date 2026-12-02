@@ -1,24 +1,51 @@
-import 'tips_favoritos.dart';
 
 class SesionUsuario {
   static int? id;
   static String? nombre;
   static String? email;
   static String? rol;
-
-  static String? mascotaCitaPreseleccionada;
-  static String? servicioCitaPreseleccionado;
+  static String? telefono;
+  static String? telefonoSecundario;
 
   static void iniciarSesion({
-    required int id,
-    required String nombre,
-    required String email,
-    String rol = 'cliente',
+    required int idUsuario,
+    required String nombreUsuario,
+    required String emailUsuario,
+    String rolUsuario = 'cliente',
+    String? telefonoUsuario,
+    String? telefonoSecundarioUsuario,
   }) {
-    SesionUsuario.id = id;
-    SesionUsuario.nombre = nombre;
-    SesionUsuario.email = email;
-    SesionUsuario.rol = rol;
+    id = idUsuario;
+    nombre = nombreUsuario;
+    email = emailUsuario;
+    rol = rolUsuario;
+    if (telefonoUsuario != null && telefonoUsuario.trim().isNotEmpty) {
+      telefono = telefonoUsuario.trim();
+    }
+    if (telefonoSecundarioUsuario != null &&
+        telefonoSecundarioUsuario.trim().isNotEmpty) {
+      telefonoSecundario = telefonoSecundarioUsuario.trim();
+    }
+  }
+
+  static void actualizarPerfil({
+    String? nombreUsuario,
+    String? emailUsuario,
+    String? telefonoUsuario,
+    String? telefonoSecundarioUsuario,
+  }) {
+    if (nombreUsuario != null && nombreUsuario.trim().isNotEmpty) {
+      nombre = nombreUsuario.trim();
+    }
+    if (emailUsuario != null && emailUsuario.trim().isNotEmpty) {
+      email = emailUsuario.trim();
+    }
+    if (telefonoUsuario != null) {
+      telefono = telefonoUsuario.trim();
+    }
+    if (telefonoSecundarioUsuario != null) {
+      telefonoSecundario = telefonoSecundarioUsuario.trim();
+    }
   }
 
   static void cerrarSesion() {
@@ -26,8 +53,7 @@ class SesionUsuario {
     nombre = null;
     email = null;
     rol = null;
-    mascotaCitaPreseleccionada = null;
-    servicioCitaPreseleccionado = null;
-    TipsManager.favoritos.value = [];
+    telefono = null;
+    telefonoSecundario = null;
   }
 }
