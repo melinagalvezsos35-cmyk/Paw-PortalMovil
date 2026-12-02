@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../utils/sesion_usuario.dart';
@@ -66,6 +67,15 @@ class _LoginScreenState extends State<LoginScreen> {
           );
         }
       }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ocurrió un error al conectar con el servidor'),
+          backgroundColor: Colors.red,
+        ),
+      );
     } finally {
       if (mounted) setState(() => _cargando = false);
     }
@@ -138,9 +148,17 @@ class _LoginScreenState extends State<LoginScreen> {
                               labelText: 'Correo del tutor',
                               prefixIcon: Icon(Icons.mail_outline),
                             ),
-                            validator: (v) => (v == null || !v.contains('@'))
-                                ? 'Ingresa un correo válido'
-                                : null,
+                            validator: (v) {
+                              if (v == null || v.trim().isEmpty) {
+                                return 'Ingresa tu correo';
+                              }
+
+                              if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim())) {
+                                return 'Ingresa un correo válido';
+                              }
+
+                              return null;
+                            },
                           ),
                           const SizedBox(height: 14),
                           TextFormField(
@@ -154,9 +172,17 @@ class _LoginScreenState extends State<LoginScreen> {
                                 onPressed: () => setState(() => _ocultarPass = !_ocultarPass),
                               ),
                             ),
-                            validator: (v) => (v == null || v.length < 4)
-                                ? 'Mínimo 4 caracteres'
-                                : null,
+                            validator: (v) {
+                              if (v == null || v.isEmpty) {
+                                return 'Ingresa tu contraseña';
+                              }
+
+                              if (_esRegistro && v.length < 8) {
+                                return 'La contraseña debe tener mínimo 8 caracteres';
+                              }
+
+                              return null;
+                            },
                           ),
                           const SizedBox(height: 20),
                           SizedBox(
