@@ -1,8 +1,19 @@
+
+
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 class ApiService {
-  static const String baseUrl = 'http://localhost:3000/api';
+  static String get baseUrl => kIsWeb
+      ? 'http://localhost:3000/api'
+      : 'http://10.0.2.2:3000/api';
+
+
+
+
+
+
 
   // 1. Iniciar Sesión (POST /api/login)
   static Future login(String email, String password) async {
